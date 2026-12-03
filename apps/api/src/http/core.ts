@@ -64,6 +64,8 @@ export interface Route {
   path: string;
   access: Access;
   handler: Handler;
+  /** Limite do corpo da requisição em bytes (padrão 512 KB). Usado por rotas com foto. */
+  maxBody?: number;
 }
 
 export interface CompiledRoute extends Route {

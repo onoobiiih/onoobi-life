@@ -20,6 +20,7 @@ import { systemRoutes } from "./modules/system.ts";
 import { financeRoutes } from "./modules/finance.ts";
 import { debtRoutes } from "./modules/debts.ts";
 import { reportRoutes } from "./modules/reports.ts";
+import { receiptRoutes } from "./modules/receipts.ts";
 
 const MAX_BODY_BYTES = 512 * 1024;
 
@@ -29,11 +30,11 @@ const healthRoute: Route = {
   access: "public",
   async handler(ctx) {
     await ctx.services.db.get("SELECT 1 AS ok");
-    return { ok: true, version: "0.2.0", stage: 1, db: ctx.services.db.dialect };
+    return { ok: true, version: "0.3.0", stage: 2, db: ctx.services.db.dialect };
   },
 };
 
-const ROUTES: CompiledRoute[] = [healthRoute, ...authRoutes, ...meRoutes, ...notificationRoutes, ...planRoutes, ...systemRoutes, ...adminRoutes, ...financeRoutes, ...debtRoutes, ...reportRoutes].map(compile);
+const ROUTES: CompiledRoute[] = [healthRoute, ...authRoutes, ...meRoutes, ...notificationRoutes, ...planRoutes, ...systemRoutes, ...adminRoutes, ...financeRoutes, ...debtRoutes, ...reportRoutes, ...receiptRoutes].map(compile);
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -71,12 +72,12 @@ function clientIp(req: IncomingMessage, trustProxy: boolean): string {
   return (req.socket.remoteAddress ?? "unknown").slice(0, 64);
 }
 
-async function readBody(req: IncomingMessage): Promise<unknown> {
+async function readBody(req: IncomingMessage, limit = MAX_BODY_BYTES): Promise<unknown> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > MAX_BODY_BYTES) throw new HttpError(413, "PAYLOAD_TOO_LARGE");
+    if (size > limit) throw new HttpError(413, "PAYLOAD_TOO_LARGE");
     chunks.push(chunk as Buffer);
   }
   if (!size) return undefined;
@@ -220,7 +221,7 @@ export async function createApp(opts: AppOptions): Promise<App> {
       if (!matched) throw pathMatched ? new HttpError(405, "VALIDATION", "Method not allowed") : new HttpError(404, "NOT_FOUND");
       if (method !== "GET") {
         checkMutationOrigin(req, config);
-        ctx.body = await readBody(req);
+        ctx.body = await readBody(req, matched.maxBody);
       }
       ctx.auth = await resolveSession(ctx);
       if (matched.access !== "public" && !ctx.auth) throw unauthorized();
@@ -243,6 +244,11 @@ export async function createApp(opts: AppOptions): Promise<App> {
       }
     } catch (err) {
       if (err instanceof HttpError) {
+        // Corpo grande demais: responde e encerra a conexão (o resto do envio é descartado).
+        if (err.status === 413) {
+          res.setHeader("Connection", "close");
+          res.once("finish", () => req.destroy());
+        }
         sendJson(res, err.status, { error: { code: err.code, message: err.message, fields: err.fields } }, ctx.setCookies);
       } else {
         // Nunca expor detalhes internos; o log não inclui corpo da requisição.

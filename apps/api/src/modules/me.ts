@@ -370,6 +370,20 @@ export const meRoutes: Route[] = [
         notifications: (await db.all<Record<string, unknown>>("SELECT category, priority, title_key, body_key, params, read_at, created_at FROM notifications WHERE user_id = ? ORDER BY created_at", [uid])).map(
           (n) => ({ ...n, params: parseJson(n.params, {}) }),
         ),
+        finance: {
+          accounts: await db.all("SELECT id, name, type, currency, institution, opening_balance_minor, credit_limit_minor, archived, created_at FROM financial_accounts WHERE user_id = ? ORDER BY created_at", [uid]),
+          categories: await db.all("SELECT id, kind, name FROM custom_categories WHERE user_id = ?", [uid]),
+          transactions: await db.all("SELECT id, account_id, kind, amount_minor, currency, date, description, category, transfer_account_id, payment_method, notes, is_business, source, created_at FROM transactions WHERE user_id = ? ORDER BY date, created_at", [uid]),
+          budgets: await db.all("SELECT category, period, amount_minor, currency, created_at FROM budgets WHERE user_id = ?", [uid]),
+          bills: await db.all("SELECT name, amount_minor, currency, due_date, frequency, company, category, status, created_at FROM bills WHERE user_id = ?", [uid]),
+          goals: await db.all("SELECT id, name, target_minor, currency, deadline, priority, completed_at, created_at FROM goals WHERE user_id = ?", [uid]),
+          goalContributions: await db.all("SELECT goal_id, account_id, amount_minor, date, created_at FROM goal_contributions WHERE user_id = ? ORDER BY date", [uid]),
+          debts: await db.all("SELECT id, name, kind, creditor, currency, balance_minor, apr_bp, min_payment_minor, due_day, created_at FROM debts WHERE user_id = ?", [uid]),
+          debtPayments: await db.all("SELECT debt_id, amount_minor, date, created_at FROM debt_payments WHERE user_id = ? ORDER BY date", [uid]),
+          creditScores: await db.all("SELECT score, date, source FROM credit_scores WHERE user_id = ? ORDER BY date", [uid]),
+          // Fotos dos recibos ficam fora do JSON (tamanho); os dados de cada recibo vão aqui.
+          receipts: await db.all("SELECT id, merchant, amount_minor, currency, date, category, transaction_id, notes, created_at FROM receipts WHERE user_id = ? ORDER BY date", [uid]),
+        },
         activity: (await db.all<Record<string, unknown>>("SELECT action, target_type, ip, created_at, metadata FROM audit_logs WHERE target_id = ? OR actor_user_id = ? ORDER BY created_at", [uid, uid])).map(
           (a) => ({ ...a, metadata: parseJson(a.metadata, {}) }),
         ),

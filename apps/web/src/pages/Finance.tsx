@@ -193,6 +193,7 @@ const FIN_TILES = [
   { id: "goals", to: "/finance/goals", icon: "star" },
   { id: "debts", to: "/finance/debts", icon: "trendingDown" },
   { id: "reports", to: "/finance/reports", icon: "chart" },
+  { id: "receipts", to: "/finance/receipts", icon: "scan" },
 ] as const;
 
 /** Cabeçalho simples: voltar para Finanças, título, uma frase curta e o botão principal. */

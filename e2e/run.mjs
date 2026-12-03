@@ -43,7 +43,8 @@ const step = async (name, fn) => {
 const browser = await chromium.launch();
 const consoleErrors = [];
 function watch(page, label) {
-  page.on("console", (m) => m.type() === "error" && consoleErrors.push(`[${label}] ${m.text()}`));
+  // 409 = aviso de recibo duplicado, esperado no teste.
+  page.on("console", (m) => m.type() === "error" && !m.text().includes("status of 409") && consoleErrors.push(`[${label}] ${m.text()}`));
   page.on("pageerror", (e) => consoleErrors.push(`[${label}] ${e.message}`));
 }
 
@@ -151,7 +152,8 @@ try {
     await page.getByRole("link", { name: /Contas a pagar/ }).click();
     await page.waitForURL("**/finance/bills");
     await page.goto(ORIGIN + "/roadmap");
-    await page.getByText("Em andamento").waitFor();
+    await page.locator("#stage-2").getByText("Lançada").waitFor();
+    await page.locator("#stage-3").getByText("Próxima", { exact: true }).waitFor();
   });
 
   await step("stage 2 finance: account, expense, income, budget, bill, goal", async () => {
@@ -252,6 +254,42 @@ try {
     await page.getByText("Mês a mês").waitFor();
     await page.waitForTimeout(600);
     await page.screenshot({ path: join(shots, "21-reports-mobile.png"), fullPage: true });
+  });
+
+  await step("stage 2 receipts: photo, review, save as expense, duplicate warning", async () => {
+    const { writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    // Gera uma "foto" de recibo de verdade (PNG) no próprio navegador.
+    const dataUrl = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 600; c.height = 900;
+      const x = c.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, 600, 900);
+      x.fillStyle = "#000"; x.font = "32px sans-serif";
+      x.fillText("MERCADO BOM PRECO", 60, 100); x.fillText("TOTAL  R$ 87,90", 60, 800);
+      return c.toDataURL("image/png");
+    });
+    const file = join(tmpdir(), "recibo-e2e.png");
+    writeFileSync(file, Buffer.from(dataUrl.split(",")[1], "base64"));
+    await page.goto(ORIGIN + "/finance/receipts");
+    await page.getByText("Nenhum recibo ainda").waitFor();
+    await page.getByTestId("receipt-gallery").setInputFiles(file);
+    await page.getByRole("dialog").getByText("Confira antes de salvar").waitFor();
+    await page.getByLabel("Loja / estabelecimento").fill("Mercado Bom Preço");
+    await page.getByLabel(/^Valor total/).fill("87,90");
+    await page.getByLabel("Categoria", { exact: true }).selectOption("groceries");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: join(shots, "22-receipt-review-mobile.png") });
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("Lançado como despesa").first().waitFor();
+    // mesma foto de novo → aviso de duplicado
+    await page.getByTestId("receipt-gallery").setInputFiles(file);
+    await page.getByLabel(/^Valor total/).fill("10");
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("Esta foto já foi salva antes.").waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: "Fechar" }).click().catch(() => page.keyboard.press("Escape"));
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: join(shots, "23-receipts-mobile.png"), fullPage: true });
   });
 
   await step("appearance: switch to dark theme", async () => {

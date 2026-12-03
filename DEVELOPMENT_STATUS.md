@@ -110,3 +110,21 @@ Pendentes da Etapa 2: Dívidas e crédito (simuladores), Relatórios (PDF/CSV/Ex
 1. `npm install` em uma máquina com acesso ao npm e rodar `npm test` contra PostgreSQL.
 2. Configurar provedor de e-mail transacional e domínio (necessário para produção).
 3. Iniciar a **Etapa 2 — Vida financeira** (contas, transações, orçamentos, contas a pagar, objetivos, dívidas, relatórios, scanner).
+
+## 0.3.0 — Etapa 2 concluída (vida financeira)
+
+Liberado nesta ordem: Dívidas e crédito → Relatórios → Scanner de recibos.
+
+- **Finanças simplificadas**: centro com saldo, "entrou/saiu no mês", passo a passo inicial, blocos grandes; cada tela com Voltar e uma frase curta; campos raros em "Mais opções".
+- **Meus Sonhos**: valor guardado sai da conta escolhida (e do saldo total); retirar ou excluir devolve. Migração 004 associa valores antigos à conta mais antiga da mesma moeda.
+- **Dívidas e crédito** (migração 005): cadastro, pagamentos saindo de uma conta (vira despesa "Pagamento de dívidas"), desfazer pagamento, plano para quitar (avalanche x bola de neve, `simulatePayoff` em @onoobi/shared), histórico manual de score.
+- **Relatórios**: este mês / mês passado / 3 / 12 meses; entrou-saiu-sobrou; gastos por categoria; mês a mês; maiores gastos; de onde veio. Planilha CSV (Excel) com proteção contra fórmulas; PDF via impressão do navegador.
+- **Scanner de recibos** (migrações 005/006): foto pela câmera ou galeria, reduzida no aparelho (remove EXIF), revisão antes de salvar, biblioteca com miniaturas, duplicados (mesma foto ou mesmo valor+data+loja) com confirmação, opção de lançar como despesa; editar o recibo atualiza a despesa.
+- **Etapas**: itens em ordem de liberação, selo "Próximo", aviso de que etapas não são tarefas do usuário. CURRENT_STAGE = 2.
+- Exportação de dados (Privacidade) agora inclui todas as finanças.
+- Segurança: limite de corpo por rota (4 MB só para recibos), conexão encerrada em 413, imagem validada pela assinatura do arquivo.
+
+Pendente / limitações conhecidas:
+- Leitura automática (OCR) do recibo: requer provedor de IA/OCR (integração) — hoje a pessoa preenche olhando a foto.
+- Excel nativo (.xlsx): hoje CSV com BOM, que o Excel abre.
+- Próxima: Etapa 3.

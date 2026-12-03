@@ -4,7 +4,7 @@
  * A interface usa esse dado para NUNCA apresentar um módulo pendente como funcional.
  */
 
-export const CURRENT_STAGE = 1;
+export const CURRENT_STAGE = 2;
 
 export const STAGES = [1, 2, 3, 4, 5, 6, 7] as const;
 export type Stage = (typeof STAGES)[number];
@@ -46,7 +46,7 @@ export const MODULES: ModuleDef[] = [
   { id: "goals", area: "finance", stage: 2, icon: "star" , route: "/finance/goals" },
   { id: "debts", area: "finance", stage: 2, icon: "trendingDown", route: "/finance/debts" },
   { id: "reports", area: "finance", stage: 2, icon: "chart", route: "/finance/reports" },
-  { id: "receipts", area: "finance", stage: 2, icon: "scan" },
+  { id: "receipts", area: "finance", stage: 2, icon: "scan", route: "/finance/receipts" },
   { id: "subscriptions", area: "finance", stage: 5, icon: "repeat" },
   { id: "banks", area: "finance", stage: 6, icon: "bank" },
   // Minha Vida — Etapa 3
