@@ -45,7 +45,7 @@ export const MODULES: ModuleDef[] = [
   { id: "bills", area: "finance", stage: 2, icon: "calendarCheck" , route: "/finance/bills" },
   { id: "goals", area: "finance", stage: 2, icon: "star" , route: "/finance/goals" },
   { id: "debts", area: "finance", stage: 2, icon: "trendingDown", route: "/finance/debts" },
-  { id: "reports", area: "finance", stage: 2, icon: "chart" },
+  { id: "reports", area: "finance", stage: 2, icon: "chart", route: "/finance/reports" },
   { id: "receipts", area: "finance", stage: 2, icon: "scan" },
   { id: "subscriptions", area: "finance", stage: 5, icon: "repeat" },
   { id: "banks", area: "finance", stage: 6, icon: "bank" },

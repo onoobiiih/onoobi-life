@@ -134,13 +134,13 @@ try {
   });
 
   await step("module page + stages page: green items open the right screen", async () => {
-    await page.getByRole("button", { name: /Relatórios/ }).click();
-    await page.waitForURL("**/m/reports");
-    await page.getByText("Este módulo será liberado na Etapa 2").waitFor();
+    await page.getByRole("button", { name: /Assinaturas/ }).click();
+    await page.waitForURL("**/m/subscriptions");
+    await page.getByText("Este módulo será liberado na Etapa 5").waitFor();
     await page.waitForTimeout(600);
     await page.screenshot({ path: join(shots, "06a-module-page-mobile.png") });
     await page.getByRole("link", { name: "Ver esta etapa" }).click();
-    await page.waitForURL("**/roadmap?stage=2");
+    await page.waitForURL("**/roadmap?stage=5");
     await page.getByRole("heading", { name: "Como funcionam as etapas?" }).waitFor();
     await page.waitForTimeout(900);
     await page.screenshot({ path: join(shots, "06b-roadmap-mobile.png"), fullPage: true });
@@ -240,6 +240,18 @@ try {
     await page.getByText("712", { exact: true }).first().waitFor();
     await page.waitForTimeout(600);
     await page.screenshot({ path: join(shots, "20-debts-mobile.png"), fullPage: true });
+  });
+
+  await step("stage 2 reports: totals, categories, CSV download", async () => {
+    await page.goto(ORIGIN + "/finance/reports");
+    await page.getByText("Para onde foi o dinheiro").waitFor();
+    await page.getByText("Supermercado").first().waitFor();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: /Baixar planilha/ }).click()]);
+    assert.match(download.suggestedFilename(), /^onoobi-.*\.csv$/);
+    await page.getByRole("button", { name: "12 meses" }).click();
+    await page.getByText("Mês a mês").waitFor();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: join(shots, "21-reports-mobile.png"), fullPage: true });
   });
 
   await step("appearance: switch to dark theme", async () => {

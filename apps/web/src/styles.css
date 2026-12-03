@@ -470,3 +470,20 @@ a.chip:hover { border-color: var(--accent); }
 .more-options[open] > summary { margin-bottom: 12px; }
 .fin-actions .btn { min-width: 0; padding-inline: 10px; gap: 6px; font-size: .95rem; white-space: nowrap; }
 .soon-row .chip { font-size: .85rem; }
+.bar-row { display: flex; flex-direction: column; gap: 4px; }
+.month-chart { display: flex; align-items: flex-end; gap: 6px; height: 160px; overflow-x: auto; padding-bottom: 2px; }
+.month-col { flex: 1 0 34px; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; }
+.month-bars { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.month-bars span { width: 40%; max-width: 16px; min-height: 2px; border-radius: 4px 4px 0 0; }
+.month-bars .in, .legend.in { background: var(--accent); }
+.month-bars .out, .legend.out { background: color-mix(in srgb, var(--text) 45%, transparent); }
+.legend { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+@media print {
+  .sidebar, .bottom-nav, .topbar, .fab, .no-print, .back-link, .simple-actions, .test-banner, .toast-stack { display: none !important; }
+  body, :root[data-theme="dark"] body { background: #fff !important; color: #000 !important; }
+  .card, .fin-month > div { background: #fff !important; border-color: #ccc !important; color: #000 !important; break-inside: avoid; }
+  .main, main { padding: 0 !important; margin: 0 !important; }
+}
+.fin-month.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fin-month.three > div { padding: 12px; min-width: 0; }
+.fin-month.three strong { font-size: clamp(.82rem, 3.6vw, 1.1rem); overflow-wrap: anywhere; }

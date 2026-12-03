@@ -125,7 +125,7 @@ export function useMoney() {
   return useCallback((minor: number, currency: string) => formatMoney(minor, currency, language), [language]);
 }
 
-function useCategories() {
+export function useCategories() {
   const { t } = useApp();
   const [custom, setCustom] = useState<CustomCategory[]>([]);
   const reload = useCallback(() => get<{ custom: CustomCategory[] }>("/api/finance/categories").then((r) => setCustom(r.custom)).catch(() => undefined), []);
@@ -192,6 +192,7 @@ const FIN_TILES = [
   { id: "bills", to: "/finance/bills", icon: "calendarCheck" },
   { id: "goals", to: "/finance/goals", icon: "star" },
   { id: "debts", to: "/finance/debts", icon: "trendingDown" },
+  { id: "reports", to: "/finance/reports", icon: "chart" },
 ] as const;
 
 /** Cabeçalho simples: voltar para Finanças, título, uma frase curta e o botão principal. */
