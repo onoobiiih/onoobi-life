@@ -39,8 +39,8 @@ export async function createUserRecords(
   // Moeda inicial é apenas uma sugestão; o país escolhido no onboarding pode alterá-la.
   const currency = input.language === "pt-BR" ? COUNTRY_DEFAULTS.BR.currency : "USD";
   await tx.run(
-    `INSERT INTO user_preferences (user_id, language, currency, timezone, notification_prefs, dashboard_layout, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO user_preferences (user_id, language, currency, timezone, theme, notification_prefs, dashboard_layout, updated_at)
+     VALUES (?, ?, ?, ?, 'dark', ?, ?, ?)`,
     [id, input.language, currency, input.timezone, JSON.stringify(defaultNotificationPrefs()), JSON.stringify(defaultDashboardLayout()), iso],
   );
   await tx.run("INSERT INTO user_plans (user_id, plan_code, source, updated_at) VALUES (?, 'FREE', 'default', ?)", [id, iso]);

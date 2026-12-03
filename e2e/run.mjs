@@ -182,17 +182,43 @@ try {
     await dpage.screenshot({ path: join(shots, "10-dashboard-desktop.png"), fullPage: true });
   });
 
-  await step("admin panel: overview, users, audit", async () => {
+  await step("admin panel v2: overview, users + detail, announcements, plans, audit, system", async () => {
     await dpage.goto(ORIGIN + "/admin");
     await dpage.getByText("Total de usuários").waitFor();
     await dpage.waitForTimeout(700);
     await dpage.screenshot({ path: join(shots, "11-admin-overview.png"), fullPage: true });
     await dpage.getByRole("tab", { name: "Usuários" }).click();
-    await dpage.getByRole("cell", { name: new RegExp(EMAIL) }).waitFor();
+    await dpage.getByRole("cell", { name: new RegExp(EMAIL) }).click();
+    await dpage.getByRole("dialog").getByText("Atividade recente").waitFor();
+    await dpage.waitForTimeout(400);
+    await dpage.screenshot({ path: join(shots, "12-admin-user-detail.png") });
+    await dpage.getByRole("button", { name: "Fechar" }).click();
+    await dpage.getByRole("tab", { name: "Comunicados" }).click();
+    await dpage.getByLabel("Título").fill("Bem-vindos ao ONOOBI LIFE");
+    await dpage.getByLabel("Mensagem").fill("A Etapa 2 (vida financeira) está chegando.");
+    await dpage.getByRole("button", { name: "Enviar comunicado" }).click();
+    await dpage.getByText("Enviado para 1 usuários").waitFor();
+    await dpage.waitForTimeout(400);
+    await dpage.screenshot({ path: join(shots, "13-admin-announcements.png"), fullPage: true });
+    await dpage.getByRole("tab", { name: "Planos" }).click();
+    await dpage.getByLabel("Preço mensal (US$)").nth(1).fill("5.99");
+    await dpage.getByRole("button", { name: "Salvar" }).nth(1).click();
+    await dpage.getByText("Salvo").first().waitFor();
     await dpage.getByRole("tab", { name: "Auditoria" }).click();
-    await dpage.getByText("admin.role_granted_cli").waitFor();
-    await dpage.waitForTimeout(700);
-    await dpage.screenshot({ path: join(shots, "12-admin-audit.png"), fullPage: true });
+    await dpage.getByText("Admin concedido (CLI)").waitFor();
+    await dpage.getByText("Plano editado").first().waitFor();
+    await dpage.waitForTimeout(400);
+    await dpage.screenshot({ path: join(shots, "14-admin-audit.png"), fullPage: true });
+    await dpage.getByRole("tab", { name: "Sistema" }).click();
+    await dpage.getByText("Integrações").waitFor();
+    await dpage.getByRole("switch", { name: "Aviso de manutenção" }).check({ force: true });
+    await dpage.getByLabel("Mensagem exibida aos usuários").fill("Atualização hoje às 23h");
+    await dpage.getByRole("button", { name: "Salvar" }).click();
+    await dpage.getByText("Manutenção programada: Atualização hoje às 23h").waitFor();
+    await dpage.waitForTimeout(400);
+    await dpage.screenshot({ path: join(shots, "15-admin-system.png"), fullPage: true });
+    await dpage.getByRole("switch", { name: "Aviso de manutenção" }).uncheck({ force: true });
+    await dpage.getByRole("button", { name: "Salvar" }).click();
     await dpage.getByRole("tab", { name: "Modo de testes" }).click();
     await dpage.getByRole("button", { name: "FAMILY" }).click();
     await dpage.getByText("Modo de testes: visualizando o plano FAMILY (simulado)").waitFor();
@@ -203,7 +229,7 @@ try {
     await dpage.goto(ORIGIN + "/profile/security");
     await dpage.getByText("Este dispositivo").waitFor();
     await dpage.waitForTimeout(700);
-    await dpage.screenshot({ path: join(shots, "13-settings-security-desktop.png"), fullPage: true });
+    await dpage.screenshot({ path: join(shots, "16-settings-security-desktop.png"), fullPage: true });
   });
 
   await step("English and Spanish render without missing keys", async () => {

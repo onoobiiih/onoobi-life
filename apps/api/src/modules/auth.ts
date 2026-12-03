@@ -6,6 +6,7 @@ import { audit } from "../lib/audit.ts";
 import { createSession, clearSessionCookie, revokeAllSessions } from "./sessions.ts";
 import { buildMe, createUserRecords } from "./accounts.ts";
 import { notify } from "./notifications.ts";
+import { getMaintenance } from "./system.ts";
 import type { Db } from "../db/types.ts";
 import { toBool } from "../db/types.ts";
 import {
@@ -120,7 +121,8 @@ export const authRoutes: Route[] = [
     path: "/api/auth/session",
     access: "public",
     async handler(ctx) {
-      return { me: ctx.auth ? await buildMe(ctx.services, ctx.auth) : null };
+      const m = await getMaintenance(ctx.services.db);
+      return { me: ctx.auth ? await buildMe(ctx.services, ctx.auth) : null, notice: m.enabled ? { maintenance: m.message } : null };
     },
   },
   {

@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATUS — ONOOBI LIFE
 
-Última atualização: 2026-12-03 · Versão 0.1.0 · **Etapa atual: 1 (Fundação funcional) — concluída**
+Última atualização: 2026-12-03 · Versão 0.1.1 · **Etapa atual: 1 (Fundação funcional) — concluída**
 
 ## Funcionalidades concluídas (Etapa 1)
 
@@ -20,6 +20,14 @@
 | Privacidade | Exportação JSON sem segredos, exclusão de conta com senha + 2FA + confirmação, consentimentos registrados | Testes |
 | Admin inicial | Separado, exige função admin + 2FA verificado; métricas reais; usuários (somente metadados); suspender/bloquear/reativar; encerrar sessões; plano promocional com expiração; edição de planos; auditoria; modo de testes por plano; primeiro admin via CLI | Testes + E2E |
 | PWA | Manifesto, ícones (incl. maskable), service worker que só armazena o app shell | Build |
+
+## Versão 0.1.1 — Painel administrativo v2 (2026-12-03)
+
+- Tema verde-escuro/preto (padrão para novos usuários; painel admin sempre escuro).
+- Admin: central de comando, KPIs coloridos, atividade recente, detalhe do usuário (metadados + linha do tempo + ações), filtro por status, comunicados para todos/por idioma/por país (notificação no app), planos editáveis em US$, auditoria legível e traduzida, aba Sistema (ambiente, banco, versão, integrações, aviso de manutenção exibido a todos os usuários).
+- Correção: janelas (modais) ficavam parcialmente fora da tela e o botão de fechar não era alcançável — agora usam portal + cabeçalho fixo.
+- Primeiro admin sem terminal: variável `ADMIN_BOOTSTRAP_EMAIL`.
+- Testes: shared 12/12, API 56/56, E2E 16/16 (sem erros de console/CSP).
 
 ## Em desenvolvimento
 

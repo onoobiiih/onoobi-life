@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ReactNode, InputHTMLAttributes, SelectHTMLAttributes, FormEvent } from "react";
 import { Icon } from "../icons.tsx";
 import { useApp } from "../store.tsx";
@@ -136,14 +137,16 @@ export function Avatar({ name, src, size }: { name?: string | null; src?: string
   return <span className={`avatar ${size ?? ""}`}>{src ? <img src={src} alt="" /> : initials || <Icon name="user" size={size ? 36 : 18} />}</span>;
 }
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose(): void; title: ReactNode; children: ReactNode }) {
+export function Sheet({ open, onClose, title, children, wide }: { open: boolean; onClose(): void; title: ReactNode; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   const { t } = useApp();
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
@@ -151,21 +154,25 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       document.body.style.overflow = "";
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
-  return (
+  // Portal no <body>: o modal nunca é afetado por transformações/rolagem dos elementos da página.
+  return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} tabIndex={-1} ref={ref}>
-        <div className="grabber" />
-        <div className="row between">
+      <div className={`sheet ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} tabIndex={-1} ref={ref}>
+        <div className="sheet-head">
+          <div className="grabber" />
+          <div className="row between">
           <h2>{title}</h2>
           <button className="btn icon ghost" onClick={onClose} aria-label={t("common.close")}>
             <Icon name="x" />
           </button>
+          </div>
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -78,9 +78,20 @@ export const adminRoutes: Route[] = [
     async handler(ctx) {
       const { db } = ctx.services;
       const q = (ctx.query.get("q") ?? "").trim().toLowerCase().slice(0, 100);
+      const status = ctx.query.get("status") ?? "";
       const p = page(ctx);
-      const where = q ? "WHERE u.email LIKE ? ESCAPE '\\'" : "";
-      const params: SqlParam[] = q ? [`%${q.replace(/[\\%_]/g, (m) => "\\" + m)}%`] : [];
+      const conds: string[] = [];
+      const params: SqlParam[] = [];
+      if (q) {
+        conds.push("u.email LIKE ? ESCAPE '\\'");
+        params.push(`%${q.replace(/[\\%_]/g, (m) => "\\" + m)}%`);
+      }
+      if (status) {
+        if (!["active", "suspended", "blocked"].includes(status)) throw badRequest({ status: "invalid" });
+        conds.push("u.status = ?");
+        params.push(status);
+      }
+      const where = conds.length ? `WHERE ${conds.join(" AND ")}` : "";
       const total = Number((await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM users u ${where}`, params))?.n ?? 0);
       const rows = await db.all<Record<string, unknown>>(
         `SELECT u.id, u.email, u.role, u.status, u.mfa_enabled, u.created_at, u.last_login_at,

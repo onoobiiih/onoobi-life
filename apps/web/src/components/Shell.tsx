@@ -50,7 +50,7 @@ function isActive(path: string, to: string) {
 }
 
 export function Shell({ children, title }: { children: ReactNode; title?: string }) {
-  const { me, t, online, refresh, toast, errorText } = useApp();
+  const { me, t, online, refresh, toast, errorText, maintenance } = useApp();
   const { path } = useLocation();
   const [quick, setQuick] = useState(false);
   if (!me) return null;
@@ -82,6 +82,11 @@ export function Shell({ children, title }: { children: ReactNode; title?: string
         </div>
       )}
       {!online && <div className="banner offline">{t("common.offline")}</div>}
+      {maintenance !== null && (
+        <div className="banner maintenance" role="status">
+          <Icon name="alert" size={16} /> {t("maintenance.banner", { message: maintenance })}
+        </div>
+      )}
       <div className="app">
         <aside className="sidebar" aria-label="Main">
           <div className="brand">

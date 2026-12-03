@@ -148,3 +148,75 @@ async function relogAdmin(env: TestEnv): Promise<Client> {
   await c.post("/api/auth/mfa/verify", { mfaToken: s.body.mfaToken, code: code(secret, env) });
   return c;
 }
+
+describe("admin v2: user detail, announcements, system, maintenance", () => {
+  let env: TestEnv;
+  let admin: Client;
+  let user: Client;
+  let userId: string;
+  before(async () => {
+    env = await startTestApp({ adminRequireMfa: false });
+    const a = await register(env, "boss@onoobi.example");
+    await makeAdmin(env, "boss@onoobi.example");
+    admin = a.client;
+    const u = await register(env, "pt-user@example.com");
+    user = u.client;
+    userId = u.me.user.id;
+    await user.patch("/api/me/preferences", { language: "pt-BR" });
+    await user.patch("/api/me/profile", { country: "BR", displayName: "Joana" });
+    await register(env, "en-user@example.com");
+  });
+  after(() => env.close());
+
+  test("user detail returns metadata and activity, not personal content", async () => {
+    const r = await admin.get(`/api/admin/users/${userId}`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.user.email, "pt-user@example.com");
+    assert.equal(r.body.user.country, "BR");
+    assert.equal(r.body.user.activeSessions, 1);
+    assert.ok(r.body.activity.some((a: { action: string }) => a.action === "auth.register"));
+    assert.ok(!("avatarDataUrl" in r.body.user) && !("goals" in r.body.user));
+    assert.equal((await user.get(`/api/admin/users/${userId}`)).status, 403);
+    assert.equal((await admin.get(`/api/admin/users/nope`)).status, 404);
+  });
+
+  test("user list filters by status", async () => {
+    await admin.post(`/api/admin/users/${userId}/status`, { status: "suspended", reason: "test filter" });
+    assert.equal((await admin.get("/api/admin/users?status=suspended")).body.total, 1);
+    assert.equal((await admin.get("/api/admin/users?status=active")).body.total, 2);
+    assert.equal((await admin.get("/api/admin/users?status=bogus")).status, 400);
+    await admin.post(`/api/admin/users/${userId}/status`, { status: "active", reason: "restore" });
+  });
+
+  test("announcements reach the targeted audience as in-app notifications", async () => {
+    user = new Client(env.base);
+    await user.post("/api/auth/login", { email: "pt-user@example.com", password: PASSWORD });
+    assert.equal((await admin.post("/api/admin/announcements", { title: "x", body: "y" })).status, 400);
+    const r = await admin.post("/api/admin/announcements", { title: "Novidade", body: "Etapa 2 em breve!", audience: { language: "pt-BR" }, priority: "high" });
+    assert.equal(r.status, 201);
+    assert.equal(r.body.recipients, 1);
+    const n = await user.get("/api/notifications");
+    const ann = n.body.items.find((i: { titleKey: string }) => i.titleKey === "notif.announcement.title");
+    assert.equal(ann.params.title, "Novidade");
+    assert.equal(ann.priority, "high");
+    const all = await admin.post("/api/admin/announcements", { title: "Para todos", body: "Olá a todos" });
+    assert.equal(all.body.recipients, 3);
+    const list = await admin.get("/api/admin/announcements");
+    assert.equal(list.body.announcements.length, 2);
+    assert.equal((await user.post("/api/admin/announcements", { title: "hack", body: "hack" })).status, 403);
+  });
+
+  test("system status and maintenance notice", async () => {
+    const s = await admin.get("/api/admin/system");
+    assert.equal(s.body.database.dialect, "sqlite");
+    assert.ok(s.body.integrations.find((i: { id: string }) => i.id === "payments").status === "pending");
+    assert.equal(s.body.maintenance.enabled, false);
+    const m = await admin.put("/api/admin/system/maintenance", { enabled: true, message: "Manutenção às 22h" });
+    assert.equal(m.body.maintenance.enabled, true);
+    const pub = await new Client(env.base).get("/api/auth/session");
+    assert.deepEqual(pub.body.notice, { maintenance: "Manutenção às 22h" });
+    await admin.put("/api/admin/system/maintenance", { enabled: false });
+    assert.equal((await new Client(env.base).get("/api/auth/session")).body.notice, null);
+    assert.equal((await user.put("/api/admin/system/maintenance", { enabled: true })).status, 403);
+  });
+});

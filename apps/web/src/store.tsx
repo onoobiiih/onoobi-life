@@ -21,6 +21,7 @@ interface AppState {
   errorText(err: unknown): string;
   toasts: Toast[];
   online: boolean;
+  maintenance: string | null;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -42,6 +43,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [anonLanguage, setAnonLanguage] = useState<Language>(initialLanguage);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [online, setOnline] = useState(navigator.onLine);
+  const [maintenance, setMaintenance] = useState<string | null>(null);
 
   const language = me?.preferences.language ?? anonLanguage;
 
@@ -58,8 +60,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const r = await get<{ me: MeResponse | null }>("/api/auth/session", { silent401: true });
+      const r = await get<{ me: MeResponse | null; notice: { maintenance: string } | null }>("/api/auth/session", { silent401: true });
       setMe(r.me);
+      setMaintenance(r.notice ? r.notice.maintenance : null);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setMe(null);
       else throw e;
@@ -120,8 +123,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<AppState>(
-    () => ({ me, loading, language, setLanguage, setMe, refresh, t, tk, toast, errorText, toasts, online }),
-    [me, loading, language, setLanguage, setMe, refresh, t, tk, toast, errorText, toasts, online],
+    () => ({ me, loading, language, setLanguage, setMe, refresh, t, tk, toast, errorText, toasts, online, maintenance }),
+    [me, loading, language, setLanguage, setMe, refresh, t, tk, toast, errorText, toasts, online, maintenance],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
