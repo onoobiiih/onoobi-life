@@ -133,6 +133,15 @@ try {
     await page.screenshot({ path: join(shots, "06-finance-hub-mobile.png"), fullPage: true });
   });
 
+  await step("stages page explains how the app advances (from a module card)", async () => {
+    await page.getByRole("button", { name: /Orçamento inteligente/ }).click();
+    await page.waitForURL("**/roadmap?stage=2");
+    await page.getByRole("heading", { name: "Como funcionam as etapas?" }).waitFor();
+    await page.getByText("Próxima").first().waitFor();
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: join(shots, "06b-roadmap-mobile.png"), fullPage: true });
+  });
+
   await step("appearance: switch to dark theme", async () => {
     await page.goto(ORIGIN + "/profile/appearance");
     await page.getByRole("button", { name: "Escuro" }).click();

@@ -9,7 +9,7 @@ import { QUICK_ACTIONS, CURRENT_STAGE } from "@onoobi/shared";
 import type { TranslationKey } from "@onoobi/shared";
 
 export function QuickAddSheet({ open, onClose }: { open: boolean; onClose(): void }) {
-  const { t, toast } = useApp();
+  const { t } = useApp();
   return (
     <Sheet open={open} onClose={onClose} title={t("quick.title")}>
       <div className="quick-grid">
@@ -22,7 +22,10 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose(): voi
               aria-disabled={!available}
               onClick={() => {
                 // Nenhuma ação pendente é simulada: o usuário é informado de quando ela chega.
-                if (!available) toast(t("common.comingInStage", { stage: a.stage, stageName: t(`stage.${a.stage}` as TranslationKey) }));
+                if (!available) {
+                  onClose();
+                  navigate(`/roadmap?stage=${a.stage}`);
+                }
               }}
             >
               <span className="card-icon">
@@ -34,6 +37,9 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose(): voi
           );
         })}
       </div>
+      <Link to="/roadmap" className="btn ghost block" onClick={onClose} title={t("roadmap.view")}>
+        <Icon name="info" size={16} /> {t("roadmap.view")}
+      </Link>
     </Sheet>
   );
 }
@@ -101,6 +107,9 @@ export function Shell({ children, title }: { children: ReactNode; title?: string
           <Link to="/notifications" className="side-link" ariaCurrent={isActive(path, "/notifications")}>
             <Icon name="bell" /> {t("nav.notifications")}
             {unread > 0 && <span className="badge accent" style={{ marginLeft: "auto" }}>{unread}</span>}
+          </Link>
+          <Link to="/roadmap" className="side-link" ariaCurrent={isActive(path, "/roadmap")}>
+            <Icon name="layout" /> {t("admin.tab.roadmap")}
           </Link>
           {me.user.role === "admin" && (
             <Link to="/admin" className="side-link" ariaCurrent={isActive(path, "/admin")}>

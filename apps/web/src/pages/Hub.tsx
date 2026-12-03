@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../icons.tsx";
 import { useApp } from "../store.tsx";
+import { Link, navigate } from "../router.tsx";
 import { get, post } from "../api.ts";
 import { StageBadge, EmptyState } from "../components/ui.tsx";
 import { relativeTime } from "../options.ts";
@@ -8,7 +9,7 @@ import { MODULES, NOTIFICATION_CATEGORIES } from "@onoobi/shared";
 import type { ModuleArea, NotificationDto, TranslationKey } from "@onoobi/shared";
 
 function ModuleGrid({ areas }: { areas: ModuleArea[] }) {
-  const { t, toast } = useApp();
+  const { t } = useApp();
   return (
     <>
       {areas.map((area) => (
@@ -19,7 +20,7 @@ function ModuleGrid({ areas }: { areas: ModuleArea[] }) {
               <button
                 key={m.id}
                 className="module-card"
-                onClick={() => toast(t("common.comingInStage", { stage: m.stage, stageName: t(`stage.${m.stage}` as TranslationKey) }))}
+                onClick={() => navigate(`/roadmap?stage=${m.stage}`)}
               >
                 <div className="row between">
                   <span className="card-icon">
@@ -49,7 +50,8 @@ export function FinancePage() {
       </div>
       <div className="notice">
         <Icon name="info" />
-        <span>{t("roadmap.note")}</span>
+        <span className="grow">{t("roadmap.note")}</span>
+        <Link to="/roadmap" className="btn small dark" title={t("roadmap.view")}>{t("roadmap.view")}</Link>
       </div>
       <ModuleGrid areas={["finance"]} />
     </div>
@@ -68,7 +70,8 @@ export function MyLifePage() {
       </div>
       <div className="notice">
         <Icon name="info" />
-        <span>{t("roadmap.note")}</span>
+        <span className="grow">{t("roadmap.note")}</span>
+        <Link to="/roadmap" className="btn small dark" title={t("roadmap.view")}>{t("roadmap.view")}</Link>
       </div>
       <ModuleGrid areas={["life", "savings", "work", "ecosystem"]} />
     </div>

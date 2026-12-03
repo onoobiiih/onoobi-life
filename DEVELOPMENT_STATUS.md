@@ -29,6 +29,8 @@
 - Primeiro admin sem terminal: variável `ADMIN_BOOTSTRAP_EMAIL`.
 - Testes: shared 12/12, API 56/56, E2E 16/16 (sem erros de console/CSP).
 
+- Página **Etapas do ONOOBI LIFE** (`/roadmap`): explica que as etapas são atualizações publicadas pela equipe (não níveis a desbloquear), mostra status de cada etapa, módulos liberados e requisitos. Acessível pelos cards de módulos, selos de etapa, ação rápida, menu lateral e aba **Etapas** do admin (com o passo a passo para avançar).
+
 ## Em desenvolvimento
 
 - Nenhum item aberto da Etapa 1.

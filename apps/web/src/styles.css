@@ -401,3 +401,15 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 
 .sheet-head { position: sticky; top: -12px; z-index: 2; background: var(--surface); margin: -12px -20px 0; padding: 12px 20px 10px; border-bottom: 1px solid transparent; }
 .sheet-head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Roadmap ---------- */
+.roadmap { display: flex; flex-direction: column; gap: 14px; position: relative; }
+.roadmap-item { display: grid; grid-template-columns: 40px 1fr; gap: 12px; position: relative; }
+.roadmap-item::before { content: ""; position: absolute; left: 19px; top: 40px; bottom: -14px; width: 2px; background: var(--border); }
+.roadmap-item:last-child::before { display: none; }
+.roadmap-item.done::before { background: var(--accent); }
+.roadmap-marker { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--surface-3); color: var(--muted); border: 2px solid var(--border); z-index: 1; }
+.roadmap-item.done .roadmap-marker { background: var(--accent); border-color: var(--accent); color: #02140d; }
+.roadmap-item.next .roadmap-marker { border-color: var(--warning); color: var(--warning); }
+.roadmap-item.focused .card { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.link-badge { cursor: pointer; text-decoration: none !important; }

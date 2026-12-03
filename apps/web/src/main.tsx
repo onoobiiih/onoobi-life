@@ -11,6 +11,7 @@ import { DashboardPage } from "./pages/Dashboard.tsx";
 import { FinancePage, MyLifePage, NotificationsPage } from "./pages/Hub.tsx";
 import { SettingsPage } from "./pages/Settings.tsx";
 import { AdminPage } from "./pages/Admin.tsx";
+import { RoadmapPage } from "./pages/Roadmap.tsx";
 
 const PUBLIC = ["/login", "/register", "/forgot-password", "/reset-password"];
 
@@ -44,6 +45,7 @@ function Routes() {
   else if (path === "/notifications") page = <NotificationsPage />;
   else if (path === "/profile" || path.startsWith("/profile/")) page = <SettingsPage />;
   else if (path === "/admin") page = <AdminPage />;
+  else if (path === "/roadmap") page = <RoadmapPage />;
   else return <Redirect to="/" />;
   return <Shell>{page}</Shell>;
 }

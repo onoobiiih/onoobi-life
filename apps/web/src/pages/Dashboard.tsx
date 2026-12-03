@@ -102,9 +102,9 @@ function PendingWidget({ stage, moduleId }: { stage: number; moduleId?: string }
   return (
     <div className="pending">
       <div className="stack tight">
-        <span className="badge" style={{ alignSelf: "flex-start" }}>
-          {t("common.comingInStage", { stage, stageName: t(`stage.${stage}` as TranslationKey) })}
-        </span>
+        <Link to={`/roadmap?stage=${stage}`} className="badge link-badge" title={t("roadmap.view")}>
+          {t("common.comingInStage", { stage, stageName: t(`stage.${stage}` as TranslationKey) })} →
+        </Link>
         <p>{t("widget.pendingBody")}</p>
         {mod && <span className="tiny faint">{t(`module.${mod.id}` as TranslationKey)}</span>}
       </div>
@@ -162,9 +162,9 @@ export function DashboardPage() {
         <div className="hero-meta">
           <span className="pill">{t("plan.current")}: {m.plan.effectiveCode}</span>
           <span className="pill">{t("notifications.unread", { count: m.unreadNotifications })}</span>
-          <span className="pill">
-            {t("common.stage", { stage: CURRENT_STAGE })} · {t(`stage.${CURRENT_STAGE}` as TranslationKey)}
-          </span>
+          <Link to="/roadmap" className="pill link-badge" title={t("roadmap.view")}>
+            {t("common.stage", { stage: CURRENT_STAGE })} · {t(`stage.${CURRENT_STAGE}` as TranslationKey)} →
+          </Link>
         </div>
       </section>
 

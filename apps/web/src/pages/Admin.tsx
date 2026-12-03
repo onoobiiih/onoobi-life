@@ -5,14 +5,15 @@ import { Link } from "../router.tsx";
 import { useApp } from "../store.tsx";
 import { get, post, patch, put, ApiError } from "../api.ts";
 import { setThemeOverride } from "../theme.ts";
+import { RoadmapContent } from "./Roadmap.tsx";
 import { Card, Sheet, TextField, SelectField, Toggle, Spinner, Segmented, useSubmit, EmptyState } from "../components/ui.tsx";
 import { countryOptions, languageOptions, relativeTime } from "../options.ts";
 import { PLAN_CODES, countryName, formatMoney, parseMoney, LANGUAGE_LABELS, isLanguage } from "@onoobi/shared";
 import type { TranslationKey } from "@onoobi/shared";
 
-const TABS = ["overview", "users", "announcements", "plans", "audit", "system", "preview"] as const;
+const TABS = ["overview", "users", "announcements", "plans", "audit", "system", "roadmap", "preview"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_ICONS: Record<Tab, string> = { overview: "chart", users: "users", announcements: "bell", plans: "star", audit: "list", system: "settings", preview: "eye" };
+const TAB_ICONS: Record<Tab, string> = { overview: "chart", users: "users", announcements: "bell", plans: "star", audit: "list", system: "settings", roadmap: "layout", preview: "eye" };
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -884,6 +885,7 @@ export function AdminPage() {
           {tab === "plans" && <PlansTab reloadKey={reloadKey} />}
           {tab === "audit" && <AuditTab reloadKey={reloadKey} />}
           {tab === "system" && <SystemTab reloadKey={reloadKey} />}
+          {tab === "roadmap" && <RoadmapContent admin />}
           {tab === "preview" && <PreviewTab />}
         </>
       )}
