@@ -1,0 +1,22 @@
+# Blueprint Render — staging (produção exige provedor de e-mail transacional; ver docs/INTEGRATIONS.md)
+services:
+  - type: web
+    name: onoobi-life-staging
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: staging
+      - key: APP_ORIGIN
+        sync: false
+      - key: APP_ENCRYPTION_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: onoobi-life-staging-db
+          property: connectionString
+databases:
+  - name: onoobi-life-staging-db
+    databaseName: onoobi_life
+    plan: basic-256mb

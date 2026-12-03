@@ -1,0 +1,29 @@
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
+import { loadConfig } from "./config.ts";
+import { openDb } from "./db/index.ts";
+import { createApp } from "./app.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const defaultDist = join(here, "..", "..", "web", "dist");
+
+const config = loadConfig(process.env, {});
+if (!config.webDistDir && existsSync(defaultDist)) config.webDistDir = defaultDist;
+
+const db = await openDb(config.databaseUrl);
+const app = await createApp({ config, db });
+
+app.server.listen(config.port, () => {
+  console.log(`[onoobi-life] ${config.env} — listening on ${config.appOrigin} (port ${config.port}, db: ${db.dialect})`);
+  if (!config.webDistDir) console.log("[onoobi-life] web build not found — run `npm run build` to serve the app UI.");
+});
+
+async function shutdown(signal: string) {
+  console.log(`[onoobi-life] ${signal} received, shutting down…`);
+  app.server.close();
+  await db.close();
+  process.exit(0);
+}
+process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));

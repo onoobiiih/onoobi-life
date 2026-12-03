@@ -1,0 +1,27 @@
+{
+  "name": "onoobi-life",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ONOOBI LIFE — central inteligente de gerenciamento da vida pessoal, financeira e familiar. Desenvolvido por ONOOBI Technologies.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @onoobi/web",
+    "dev": "npm run build && npm run dev -w @onoobi/api",
+    "start": "npm run start -w @onoobi/api",
+    "migrate": "npm run migrate -w @onoobi/api",
+    "admin:create": "npm run admin:create -w @onoobi/api --",
+    "test": "npm run test -w @onoobi/shared && npm run test -w @onoobi/api",
+    "test:e2e": "npm run build && node --disable-warning=ExperimentalWarning e2e/run.mjs",
+    "typecheck": "tsc -p packages/shared && tsc -p apps/api"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

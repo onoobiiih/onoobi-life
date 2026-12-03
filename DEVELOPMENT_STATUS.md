@@ -1,0 +1,87 @@
+# DEVELOPMENT_STATUS — ONOOBI LIFE
+
+Última atualização: 2026-12-03 · Versão 0.1.0 · **Etapa atual: 1 (Fundação funcional) — concluída**
+
+## Funcionalidades concluídas (Etapa 1)
+
+| Área | Entregue | Verificação |
+|---|---|---|
+| Arquitetura | Monorepo (`packages/shared`, `apps/api`, `apps/web`), domínios separados, tipos/traduções/regras compartilhados | tsc sem erros (shared + API) |
+| Banco de dados | Migrations SQLite e PostgreSQL equivalentes, índices, restrições, cascata, idempotência de notificações, valores monetários em inteiros (unidades menores) | Migration aplicada em PostgreSQL 16 real; consultas representativas executadas |
+| Autenticação | Cadastro, login, logout, recuperação de senha (token único, 30 min), 2FA TOTP com anti-reutilização e 10 códigos de recuperação, bloqueio após 5 tentativas, limitação de taxa, mensagens genéricas (sem enumeração) | Testes de integração |
+| Sessões | Cookie HttpOnly/SameSite, token apenas com hash no banco, expiração absoluta (30 d) e por inatividade (14 d), lista de dispositivos, encerramento remoto, alerta de novo dispositivo | Testes de integração + E2E |
+| Perfil e preferências | Nome, foto (redimensionada no cliente), país, estado, cidade, profissão, residência, objetivos, idioma, moeda, fuso, notificações, horário de não perturbe | Testes + E2E |
+| Onboarding | Opcional, progressivo, cada etapa pode ser pulada, não se repete após concluído | Teste + E2E |
+| Traduções | EN-US, PT-BR, ES completos; teste garante mesmas chaves e mesmos parâmetros nos 3 idiomas | Teste automatizado + E2E nos 3 idiomas |
+| Identidade visual | Paleta oficial, temas claro/escuro/automático, cor de destaque, escala de texto, alto contraste, movimento reduzido, logotipo e ícones PWA | Capturas de tela (celular e computador) |
+| Dashboard | Saudação no fuso do usuário, widgets personalizáveis (exibir/ocultar/ordenar, persistido), widget de primeiros passos e de alertas reais | E2E |
+| Navegação | 5 áreas no celular + botão central de ação rápida; barra lateral no computador; notificações no topo | E2E |
+| Notificações | Central por categoria, prioridade, lidas/não lidas, paginação, isolamento por usuário | Testes |
+| Privacidade | Exportação JSON sem segredos, exclusão de conta com senha + 2FA + confirmação, consentimentos registrados | Testes |
+| Admin inicial | Separado, exige função admin + 2FA verificado; métricas reais; usuários (somente metadados); suspender/bloquear/reativar; encerrar sessões; plano promocional com expiração; edição de planos; auditoria; modo de testes por plano; primeiro admin via CLI | Testes + E2E |
+| PWA | Manifesto, ícones (incl. maskable), service worker que só armazena o app shell | Build |
+
+## Em desenvolvimento
+
+- Nenhum item aberto da Etapa 1.
+
+## Pendentes (próximas etapas)
+
+- **Etapa 2 — Vida financeira:** contas, receitas/despesas (com transferências sem dupla contagem e fatura de cartão), orçamentos com alertas 50/75/90/100%, contas a pagar, objetivos (Meus Sonhos), dívidas e simuladores, relatórios (PDF/CSV/Excel), calendário financeiro, scanner de recibos (OCR), fila offline com idempotência.
+- **Etapa 3:** agenda, tarefas, cofre de documentos (object storage privado + URLs temporárias), casa, veículos, família (grupos e permissões), pets, despensa, viagens, saúde.
+- **Etapa 4:** listas de compras, comparação de preços (somente fontes autorizadas), calculadora de economia real, jornada de trabalho, autônomos, invoices.
+- **Etapa 5:** pagamentos (Stripe + lojas), automações, envio push/e-mail, publicidade, relatórios administrativos de receita.
+- **Etapa 6:** bancos (Plaid sandbox), LIFE ASSISTANT, mapas, calendários externos, ONOOBI ID, Jobs/Services/Protect.
+- **Etapa 7:** auditoria de segurança externa, otimização, políticas jurídicas, publicação nas lojas.
+- **App nativo (Expo/React Native):** a PWA cobre iPhone, Android, tablets e computadores agora; o app nativo reaproveitará `packages/shared`.
+
+## Integrações necessárias
+
+| Integração | Status |
+|---|---|
+| PostgreSQL | Pronto (adaptador + migrations). Requer pacote `pg` (instalado via `npm install`). |
+| E-mail transacional (Resend/Postmark/SES) | **Pendente.** Hoje há apenas o provedor “console” (desenvolvimento). Produção recusa iniciar sem um provedor real. |
+| Login Google / Apple / telefone | **Pendente (Etapa 6).** Botões aparecem desativados com “Ainda não configurado”. |
+| Redis (limitador de taxa multi-instância) | Pendente. Limitador atual é em memória (adequado para uma instância). |
+| Object storage privado | Pendente (Etapa 3). |
+| Stripe, App Store, Google Play | Pendente (Etapa 5). |
+| Firebase Cloud Messaging / APNs | Pendente (Etapa 5). |
+
+## Testes realizados (executados de fato em 2026-12-03)
+
+- `packages/shared`: **12/12** aprovados (traduções, dinheiro, layout, senha, fusos, avatar).
+- `apps/api`: **52/52** aprovados — vetores RFC 4226/6238, scrypt, AES-GCM, configuração insegura recusada, autenticação, 2FA, recuperação de senha, sessões, isolamento entre contas, perfil/preferências, notificações, exportação, exclusão, admin (permissões, 2FA obrigatório, auditoria, planos, modo de testes), CSRF, cabeçalhos, JSON malformado, payload grande, injeção SQL, erros internos sem vazamento.
+- **E2E (Chromium/Playwright): 16/16** — cadastro, onboarding (troca para PT-BR), dashboard, persistência após recarregar, ação rápida, personalização de widgets, tema escuro, ativação de 2FA, promoção a admin via CLI, login no computador com código de recuperação, painel admin, sessões, EN/ES sem chaves faltando, **zero erros de console/CSP**.
+- **PostgreSQL 16:** migration aplicada; inserções, `ON CONFLICT`, `LIKE ... ESCAPE`, agregações e `ON DELETE CASCADE` verificados via `psql`.
+
+## Não testado / limitações conhecidas
+
+- O adaptador PostgreSQL em tempo de execução (via pacote `pg`) **não foi executado** neste ambiente (sem acesso ao registro npm). O esquema e as consultas foram validados diretamente no PostgreSQL; rode `npm test` com `DATABASE_URL=postgres://...` após `npm install` para confirmar.
+- O build Docker não foi executado (sem acesso à rede neste ambiente).
+- A checagem de tipos do frontend exige `@types/react` (instalado pelo `npm install`); aqui o frontend foi validado pelo build e pelo E2E.
+- 2FA: a configuração mostra link `otpauth://` e chave manual; **QR code** será adicionado quando houver biblioteca de QR aprovada.
+
+## Problemas encontrados e resolvidos
+
+- Filtro de auditoria removia `_` das ações → trocado por `LIKE ... ESCAPE`.
+- Botões do onboarding transbordavam em telas estreitas em português → layout empilhado no celular.
+- Verificação de sessão inicial gerava erro 401 no console → endpoint `/api/auth/session` sem erro.
+- Cores de links sobrescreviam itens de menu no tema escuro → especificidade corrigida.
+- Verificação de caminho de arquivos estáticos reforçada contra travessia de diretório.
+
+## Decisões técnicas
+
+1. **API em Node.js 22 nativo (sem framework) em vez de NestJS.** Motivos: zero dependências de runtime (superfície de ataque menor), TypeScript executado nativamente, e o ambiente de desenvolvimento não tinha acesso ao npm. Os domínios (`modules/*`) têm rotas declarativas com nível de acesso; migrar para NestJS/Fastify é mecânico se desejado.
+2. **React SPA + esbuild em vez de Next.js** pela mesma razão; a SPA é servida pela própria API (um único deploy, mesma origem, cookies `SameSite`). Next.js pode ser adotado quando SEO/SSR for necessário (páginas públicas de marketing).
+3. **Dinheiro sempre em inteiros (unidades menores)** com expoente por moeda (ISO 4217).
+4. **SQLite só em desenvolvimento/testes; PostgreSQL obrigatório em produção** (verificado na inicialização).
+5. **Sessões opacas em cookie HttpOnly**, não JWT: revogação imediata e nenhum token acessível ao JavaScript.
+6. **Admin nunca vê dados pessoais/financeiros**: só metadados da conta; modo de testes altera apenas a interface do próprio admin.
+7. **Honestidade de produto:** módulos futuros aparecem com selo de etapa; métricas de receita mostram “—” até existir integração de pagamentos; login social desativado até implementado.
+8. **Primeiro admin via CLI** sobre conta existente — sem credenciais padrão.
+
+## Próximas etapas
+
+1. `npm install` em uma máquina com acesso ao npm e rodar `npm test` contra PostgreSQL.
+2. Configurar provedor de e-mail transacional e domínio (necessário para produção).
+3. Iniciar a **Etapa 2 — Vida financeira** (contas, transações, orçamentos, contas a pagar, objetivos, dívidas, relatórios, scanner).

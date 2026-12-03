@@ -1,0 +1,20 @@
+{
+  "name": "@onoobi/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "API do ONOOBI LIFE (Node.js 22+, TypeScript executado nativamente).",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.ts",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.ts",
+    "migrate": "node --disable-warning=ExperimentalWarning src/scripts/migrate.ts",
+    "admin:create": "node --disable-warning=ExperimentalWarning src/scripts/create-admin.ts",
+    "test": "node --test --test-concurrency=1 --disable-warning=ExperimentalWarning test/*.test.ts"
+  },
+  "dependencies": {
+    "@onoobi/shared": "*"
+  },
+  "optionalDependencies": {
+    "pg": "^8.13.0"
+  }
+}

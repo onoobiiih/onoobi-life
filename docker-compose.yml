@@ -1,0 +1,21 @@
+# Ambiente local completo com PostgreSQL (development/staging-like).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: onoobi
+      POSTGRES_PASSWORD: onoobi-local-only
+      POSTGRES_DB: onoobi_life
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+  app:
+    build: .
+    depends_on: [db]
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://onoobi:onoobi-local-only@db:5432/onoobi_life
+      APP_ORIGIN: http://localhost:8080
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?set APP_ENCRYPTION_KEY in your shell or .env}
+    ports: ["8080:8080"]
+volumes:
+  pgdata:

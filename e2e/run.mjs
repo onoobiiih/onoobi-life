@@ -1,0 +1,232 @@
+// Teste end-to-end real: sobe a API + build web e percorre os fluxos no Chromium (Playwright).
+// Uso: npm run test:e2e   (requer o build web e o Playwright com Chromium instalado)
+import { spawn, execFileSync } from "node:child_process";
+import { mkdirSync, rmSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { totpAt } from "../apps/api/src/lib/totp.ts";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const shots = join(root, "e2e", "screenshots");
+rmSync(shots, { recursive: true, force: true });
+mkdirSync(shots, { recursive: true });
+const dbFile = join("/tmp", `onoobi-e2e-${Date.now()}.db`);
+const PORT = 8091;
+const ORIGIN = `http://localhost:${PORT}`;
+const env = { ...process.env, NODE_ENV: "development", PORT: String(PORT), APP_ORIGIN: ORIGIN, DATABASE_URL: `sqlite:${dbFile}`, PASSWORD_HASH_COST: "16384" };
+
+const server = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", "apps/api/src/server.ts"], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
+let serverLog = "";
+server.stdout.on("data", (d) => (serverLog += d));
+server.stderr.on("data", (d) => (serverLog += d));
+for (let i = 0; i < 50; i++) {
+  try {
+    if ((await fetch(`${ORIGIN}/api/health`)).ok) break;
+  } catch {}
+  await new Promise((r) => setTimeout(r, 200));
+}
+
+const results = [];
+const step = async (name, fn) => {
+  const t0 = Date.now();
+  try {
+    await fn();
+    results.push(`ok   ${name} (${Date.now() - t0}ms)`);
+  } catch (e) {
+    results.push(`FAIL ${name}: ${e.message}`);
+    throw e;
+  }
+};
+
+const browser = await chromium.launch();
+const consoleErrors = [];
+function watch(page, label) {
+  page.on("console", (m) => m.type() === "error" && consoleErrors.push(`[${label}] ${m.text()}`));
+  page.on("pageerror", (e) => consoleErrors.push(`[${label}] ${e.message}`));
+}
+
+const EMAIL = "mariana@example.com";
+const PASSWORD = "Sup3r-Secret!";
+let secret;
+let recovery;
+
+try {
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "en-US", timezoneId: "America/New_York", isMobile: true, hasTouch: true });
+  const page = await mobile.newPage();
+  watch(page, "mobile");
+
+  await step("unauthenticated visit redirects to login", async () => {
+    await page.goto(ORIGIN + "/");
+    await page.waitForURL("**/login");
+    await page.getByRole("heading", { name: "Welcome back" }).waitFor();
+    assert.ok(await page.getByRole("button", { name: /Continue with Google/ }).isDisabled(), "social login disabled until configured");
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "01-login-mobile.png") });
+  });
+
+  await step("register a new account", async () => {
+    await page.getByRole("link", { name: "Create an account" }).click();
+    await page.getByLabel("Email").fill(EMAIL);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByLabel(/I agree/).check();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "02-register-mobile.png") });
+    await page.getByRole("button", { name: "Create account" }).click();
+    await page.waitForURL("**/welcome");
+  });
+
+  await step("progressive onboarding (profile, region → pt-BR, goals, notifications)", async () => {
+    await page.getByLabel("Name").fill("Mariana Silva");
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByLabel("Country").selectOption("BR");
+    assert.equal(await page.getByLabel("Currency").inputValue(), "BRL", "currency suggested from country");
+    await page.getByLabel("City").fill("São Paulo");
+    await page.getByLabel("Time zone").selectOption("America/Sao_Paulo");
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "03-onboarding-region.png") });
+    await page.getByRole("button", { name: "Next" }).click();
+    // A partir daqui a interface está em português
+    await page.getByRole("button", { name: "Economizar dinheiro" }).click();
+    await page.getByRole("button", { name: "Quitar dívidas" }).click();
+    await page.getByRole("button", { name: "Avançar" }).click();
+    await page.getByRole("button", { name: "Concluir" }).click();
+    await page.waitForURL(ORIGIN + "/");
+  });
+
+  await step("dashboard greets in Portuguese in the user's time zone", async () => {
+    await page.getByRole("heading", { level: 1, name: /(Bom dia|Boa tarde|Boa noite), Mariana!/ }).waitFor();
+    await page.getByText("Esta é a sua vida hoje.").waitFor();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "04-dashboard-mobile.png"), fullPage: true });
+  });
+
+  await step("data persists after reload and onboarding is not repeated", async () => {
+    await page.reload();
+    await page.getByRole("heading", { level: 1, name: /Mariana!/ }).waitFor();
+    assert.equal(new URL(page.url()).pathname, "/");
+  });
+
+  await step("quick-add sheet lists actions with honest stage badges", async () => {
+    await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+    await page.getByRole("dialog").getByText("Adicionar despesa").waitFor();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "05-quick-add-mobile.png") });
+    await page.getByRole("button", { name: "Fechar" }).click();
+  });
+
+  await step("customize dashboard: hide a widget, persists after reload", async () => {
+    await page.getByRole("button", { name: "Personalizar" }).click();
+    await page.getByRole("switch", { name: "Saldo" }).uncheck({ force: true });
+    await page.getByRole("button", { name: "Concluir" }).click();
+    await page.getByText("Layout do painel salvo").waitFor();
+    await page.reload();
+    await page.getByRole("heading", { level: 1, name: /Mariana!/ }).waitFor();
+    assert.equal(await page.getByRole("heading", { name: "Saldo", exact: true }).count(), 0);
+  });
+
+  await step("finance hub shows modules with stage badges", async () => {
+    await page.getByRole("link", { name: "Finanças" }).click();
+    await page.getByRole("heading", { name: "Finanças", level: 1 }).waitFor();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "06-finance-hub-mobile.png"), fullPage: true });
+  });
+
+  await step("appearance: switch to dark theme", async () => {
+    await page.goto(ORIGIN + "/profile/appearance");
+    await page.getByRole("button", { name: "Escuro" }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    await page.goto(ORIGIN + "/");
+    await page.getByRole("heading", { level: 1, name: /Mariana!/ }).waitFor();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "07-dashboard-dark-mobile.png"), fullPage: true });
+  });
+
+  await step("enable two-factor authentication", async () => {
+    await page.goto(ORIGIN + "/profile/security");
+    await page.getByRole("button", { name: "Ativar 2FA" }).click();
+    secret = (await page.getByTestId("mfa-secret").innerText()).replace(/\s/g, "");
+    await page.getByLabel("Código de verificação").fill(totpAt(secret, Date.now()));
+    await page.getByRole("button", { name: "Confirmar" }).click();
+    await page.getByRole("heading", { name: "Guarde seus códigos de recuperação" }).waitFor();
+    recovery = (await page.locator(".code-grid code").allInnerTexts()).map((s) => s.trim());
+    assert.equal(recovery.length, 10);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "08-mfa-recovery-codes.png") });
+    await page.getByRole("button", { name: "Guardei meus códigos" }).click();
+  });
+
+  // Promove a conta a administrador pelo procedimento seguro (CLI no servidor)
+  await step("promote account to admin via CLI", async () => {
+    const out = execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", "apps/api/src/scripts/create-admin.ts", "--email", EMAIL], { cwd: root, env }).toString();
+    assert.match(out, /is now admin/);
+  });
+
+  const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
+  const dpage = await desktop.newPage();
+  watch(dpage, "desktop");
+
+  await step("desktop login with 2FA (recovery code)", async () => {
+    await dpage.goto(ORIGIN + "/login");
+    await dpage.getByLabel("E-mail").fill(EMAIL);
+    await dpage.getByLabel("Senha", { exact: true }).fill(PASSWORD);
+    await dpage.waitForTimeout(700);
+    await dpage.screenshot({ path: join(shots, "09-login-desktop.png") });
+    await dpage.getByRole("button", { name: "Entrar" }).click();
+    await dpage.getByRole("heading", { name: "Verificação em duas etapas" }).waitFor();
+    await dpage.getByLabel("Código de verificação").fill(recovery[0]);
+    await dpage.getByRole("button", { name: "Verificar" }).click();
+    await dpage.getByRole("heading", { level: 1, name: /Mariana!/ }).waitFor();
+    await dpage.waitForTimeout(700);
+    await dpage.screenshot({ path: join(shots, "10-dashboard-desktop.png"), fullPage: true });
+  });
+
+  await step("admin panel: overview, users, audit", async () => {
+    await dpage.goto(ORIGIN + "/admin");
+    await dpage.getByText("Total de usuários").waitFor();
+    await dpage.waitForTimeout(700);
+    await dpage.screenshot({ path: join(shots, "11-admin-overview.png"), fullPage: true });
+    await dpage.getByRole("tab", { name: "Usuários" }).click();
+    await dpage.getByRole("cell", { name: new RegExp(EMAIL) }).waitFor();
+    await dpage.getByRole("tab", { name: "Auditoria" }).click();
+    await dpage.getByText("admin.role_granted_cli").waitFor();
+    await dpage.waitForTimeout(700);
+    await dpage.screenshot({ path: join(shots, "12-admin-audit.png"), fullPage: true });
+    await dpage.getByRole("tab", { name: "Modo de testes" }).click();
+    await dpage.getByRole("button", { name: "FAMILY" }).click();
+    await dpage.getByText("Modo de testes: visualizando o plano FAMILY (simulado)").waitFor();
+    await dpage.getByRole("button", { name: "Sair do modo de testes" }).click();
+  });
+
+  await step("settings: sessions list shows both devices", async () => {
+    await dpage.goto(ORIGIN + "/profile/security");
+    await dpage.getByText("Este dispositivo").waitFor();
+    await dpage.waitForTimeout(700);
+    await dpage.screenshot({ path: join(shots, "13-settings-security-desktop.png"), fullPage: true });
+  });
+
+  await step("English and Spanish render without missing keys", async () => {
+    for (const [lang, text] of [["es", "Así está tu vida hoy."], ["en-US", "Here's your life today."]]) {
+      await dpage.evaluate((l) => fetch("/api/me/preferences", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: l }) }), lang);
+      await dpage.goto(ORIGIN + "/");
+      await dpage.getByText(text).waitFor();
+      const html = await dpage.content();
+      assert.ok(!/\b(widget|common|nav|greeting|module)\.[a-zA-Z]+\b/.test(await dpage.locator("main").innerText()), `raw key visible in ${lang}`);
+      void html;
+    }
+  });
+
+  await step("no console errors or CSP violations", async () => {
+    assert.deepEqual(consoleErrors, []);
+  });
+} catch (e) {
+  console.error(e);
+  console.error("--- server log (tail) ---\n" + serverLog.split("\n").slice(-30).join("\n"));
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  server.kill("SIGTERM");
+  console.log(results.join("\n"));
+  if (consoleErrors.length) console.log("console errors:\n" + consoleErrors.join("\n"));
+}

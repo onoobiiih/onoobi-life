@@ -1,0 +1,14 @@
+{
+  "name": "@onoobi/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tipos, regras de negócio, traduções e utilitários compartilhados entre API, web e (futuro) mobile.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "test": "node --test --disable-warning=ExperimentalWarning test/*.test.ts"
+  }
+}
