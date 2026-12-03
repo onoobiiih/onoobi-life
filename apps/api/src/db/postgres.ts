@@ -84,7 +84,8 @@ export class PostgresDb implements Db {
       throw new Error('PostgreSQL selected but the "pg" package is not installed. Run: npm install pg -w @onoobi/api');
     }
     const mod = pg.default!;
-    mod.types.setTypeParser(20, (v: string) => Number(v)); // int8 (COUNT) -> number
+    mod.types.setTypeParser(20, (v: string) => Number(v)); // int8 (COUNT, BIGINT) -> number
+    mod.types.setTypeParser(1700, (v: string) => Number(v)); // numeric (SUM de BIGINT) -> number; valores limitados a 1e14
     const sslRequired = /sslmode=require/.test(url);
     const pool = new mod.Pool({ connectionString: url, max: 10, ssl: sslRequired ? { rejectUnauthorized: true } : undefined });
     return new PostgresDb(pool);

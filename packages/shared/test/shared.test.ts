@@ -145,3 +145,30 @@ test("avatar data url validation", () => {
   assert.ok(!isAvatarDataUrl("https://example.com/a.png"));
   assert.ok(!isAvatarDataUrl("data:image/png;base64," + "A".repeat(300_000)));
 });
+
+import { advanceDate, periodRange, monthlyNeeded, isIsoDate, todayIn, EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNT_TYPES, PAYMENT_METHODS } from "../src/index.ts";
+
+test("finance date helpers", () => {
+  assert.equal(advanceDate("2026-01-31", "monthly"), "2026-02-28");
+  assert.equal(advanceDate("2026-12-15", "monthly"), "2027-01-15");
+  assert.equal(advanceDate("2026-12-03", "weekly"), "2026-12-10");
+  assert.equal(advanceDate("2028-02-29", "yearly"), "2029-02-28");
+  assert.deepEqual(periodRange("monthly", "2026-02-10"), { start: "2026-02-01", end: "2026-02-28" });
+  assert.deepEqual(periodRange("weekly", "2026-12-03"), { start: "2026-11-30", end: "2026-12-06" });
+  assert.ok(isIsoDate("2026-02-28") && !isIsoDate("2026-02-30") && !isIsoDate("x"));
+  assert.equal(todayIn("Asia/Tokyo", new Date("2026-12-03T20:00:00Z")), "2026-12-04");
+});
+
+test("goal monthly contribution", () => {
+  assert.equal(monthlyNeeded(120000, 0, "2026-01-01", "2027-01-01"), 10000);
+  assert.equal(monthlyNeeded(100000, 100000, "2026-01-01", "2027-01-01"), 0);
+  assert.equal(monthlyNeeded(5000, 0, "2026-01-01", "2025-12-01"), 5000);
+  assert.equal(monthlyNeeded(5000, 0, "2026-01-01", null), null);
+});
+
+test("finance option lists are translated", () => {
+  const en = DICTIONARIES["en-US"] as Record<string, string>;
+  for (const c of [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES]) assert.ok(`cat.${c}` in en, `cat.${c}`);
+  for (const a of ACCOUNT_TYPES) assert.ok(`accountType.${a}` in en, `accountType.${a}`);
+  for (const p of PAYMENT_METHODS) assert.ok(`payment.${p}` in en, `payment.${p}`);
+});

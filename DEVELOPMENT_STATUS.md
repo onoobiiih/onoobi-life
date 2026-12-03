@@ -33,6 +33,19 @@
 
 - Itens das etapas clicáveis: **verde** = pronto (abre direto a tela certa: painel, perfil, segurança, idioma, temas, notificações, privacidade, admin); **cinza** = módulo futuro, abre a página do módulo (`/m/<id>`) com descrição e etapa. Cards de Finanças/Minha Vida e widgets também levam à página do módulo. Ao concluir um módulo, basta definir `route` no catálogo (`packages/shared/src/catalog.ts`) para ele ficar verde em todo o app.
 
+## Versão 0.2.0 — Etapa 2, parte 1 (Vida financeira) — 2026-12-03
+
+Liberados (verdes no app):
+- **Contas:** corrente, poupança, dinheiro, cartão (com limite), carteira digital, conjunta, internacional; saldo inicial, cor, instituição; arquivamento quando há histórico.
+- **Receitas e despesas:** lançamentos com categoria (33 padrão + personalizadas), forma de pagamento, descrição, observações, despesa profissional; transferências entre contas próprias sem contar como receita/despesa (fatura do cartão não é contada duas vezes); filtros, busca, edição, exclusão; idempotência por `clientRef`.
+- **Orçamento inteligente:** mensal/semanal por categoria, progresso, restante, projeção (estimativa) e alertas 50/75/90/100% sem duplicar.
+- **Contas a pagar:** valor, vencimento, frequência, empresa, link oficial (https), status (pendente/agendada/contestada/paga), atraso; "marcar como paga" registra a despesa uma única vez e avança o próximo vencimento; lembretes até 3 dias antes. O app nunca movimenta dinheiro.
+- **Meus Sonhos:** objetivos com ícone, valor, prazo, prioridade, aportes/retiradas, quanto guardar por mês e notificação ao concluir.
+- Painel inicial com dados reais (saldo, disponível após contas, próximas contas, despesas recentes, objetivos); ação rápida "Adicionar despesa/receita" funcional.
+- Testes: shared 15/15, API 67/67 (11 novos de finanças, incl. isolamento e dupla contagem), E2E 18/18.
+
+Pendentes da Etapa 2: Dívidas e crédito (simuladores), Relatórios (PDF/CSV/Excel) e Scanner de recibos (OCR).
+
 ## Em desenvolvimento
 
 - Nenhum item aberto da Etapa 1.

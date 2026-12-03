@@ -53,8 +53,9 @@ export function RoadmapContent({ admin = false }: { admin?: boolean }) {
 
       <div className="roadmap">
         {STAGES.map((s) => {
-          const status = s <= CURRENT_STAGE ? "done" : s === next ? "next" : "planned";
           const mods = MODULES.filter((m) => m.stage === s);
+          const anyReady = mods.some((m) => isModuleReady(m));
+          const status = s <= CURRENT_STAGE ? "done" : anyReady ? "inProgress" : s === next ? "next" : "planned";
           return (
             <section key={s} id={`stage-${s}`} className={`roadmap-item ${status} ${focus === s ? "focused" : ""}`}>
               <div className="roadmap-marker">{status === "done" ? <Icon name="check" size={16} /> : s}</div>
@@ -63,7 +64,7 @@ export function RoadmapContent({ admin = false }: { admin?: boolean }) {
                   <h3>
                     {t("common.stage", { stage: s })} — {t(`stage.${s}` as TranslationKey)}
                   </h3>
-                  <span className={`badge ${status === "done" ? "accent" : status === "next" ? "warning" : ""}`}>{t(`roadmap.status.${status}` as TranslationKey)}</span>
+                  <span className={`badge ${status === "done" ? "accent" : status === "inProgress" ? "info" : status === "next" ? "warning" : ""}`}>{t(`roadmap.status.${status}` as TranslationKey)}</span>
                 </div>
                 <p className="small muted">{t(`roadmap.stage${s}.desc` as TranslationKey)}</p>
                 {s === 1 && (

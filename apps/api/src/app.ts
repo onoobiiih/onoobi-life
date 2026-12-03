@@ -17,6 +17,7 @@ import { meRoutes } from "./modules/me.ts";
 import { notificationRoutes } from "./modules/notifications.ts";
 import { adminRoutes, planRoutes } from "./modules/admin.ts";
 import { systemRoutes } from "./modules/system.ts";
+import { financeRoutes } from "./modules/finance.ts";
 
 const MAX_BODY_BYTES = 512 * 1024;
 
@@ -26,11 +27,11 @@ const healthRoute: Route = {
   access: "public",
   async handler(ctx) {
     await ctx.services.db.get("SELECT 1 AS ok");
-    return { ok: true, version: "0.1.1", stage: 1, db: ctx.services.db.dialect };
+    return { ok: true, version: "0.2.0", stage: 1, db: ctx.services.db.dialect };
   },
 };
 
-const ROUTES: CompiledRoute[] = [healthRoute, ...authRoutes, ...meRoutes, ...notificationRoutes, ...planRoutes, ...systemRoutes, ...adminRoutes].map(compile);
+const ROUTES: CompiledRoute[] = [healthRoute, ...authRoutes, ...meRoutes, ...notificationRoutes, ...planRoutes, ...systemRoutes, ...adminRoutes, ...financeRoutes].map(compile);
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",

@@ -181,7 +181,7 @@ export const systemRoutes: Route[] = [
       const dbLatencyMs = Date.now() - t0;
       const counts = async (table: string) => Number((await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`))?.n ?? 0);
       return {
-        version: "0.1.1",
+        version: "0.2.0",
         stage: 1,
         environment: config.env,
         database: { dialect: db.dialect, latencyMs: dbLatencyMs, users: await counts("users"), sessions: await counts("sessions"), auditEntries: await counts("audit_logs") },

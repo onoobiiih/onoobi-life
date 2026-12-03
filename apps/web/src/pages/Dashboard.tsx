@@ -5,7 +5,8 @@ import { useApp, useMePatch } from "../store.tsx";
 import { get, put } from "../api.ts";
 import { Card, Toggle } from "../components/ui.tsx";
 import { relativeTime } from "../options.ts";
-import { WIDGETS, MODULES, greetingPeriod, CURRENT_STAGE } from "@onoobi/shared";
+import { WIDGETS, MODULES, greetingPeriod, CURRENT_STAGE, isModuleReady } from "@onoobi/shared";
+import { FinanceWidget, useFinanceSummary } from "./Finance.tsx";
 import type { NotificationDto, TranslationKey, WidgetLayoutItem } from "@onoobi/shared";
 
 const WIDGET_ICONS: Record<string, string> = {
@@ -131,6 +132,12 @@ export function DashboardPage() {
   const today = todayRaw.charAt(0).toUpperCase() + todayRaw.slice(1);
 
   const layout = editing ? draft : m.preferences.dashboardLayout;
+  const finance = useFinanceSummary();
+  const widgetReady = (id: string) => {
+    const def = WIDGETS.find((x) => x.id === id);
+    const mod = MODULES.find((x) => x.id === def?.moduleId);
+    return !def?.moduleId || (mod ? isModuleReady(mod) : false);
+  };
   const visible = layout.filter((w) => w.visible);
 
   function move(i: number, dir: -1 | 1) {
@@ -217,7 +224,7 @@ export function DashboardPage() {
                       label={
                         <span className="row" style={{ gap: 8 }}>
                           {t(`widget.${w.id}` as TranslationKey)}
-                          {def.stage > CURRENT_STAGE && <span className="badge">{t("common.stage", { stage: def.stage })}</span>}
+                          {!widgetReady(w.id) && <span className="badge">{t("common.stage", { stage: def.stage })}</span>}
                         </span>
                       }
                       checked={w.visible}
@@ -240,7 +247,15 @@ export function DashboardPage() {
             return (
               <div key={w.id} className={`widget ${w.id === "setup" ? "wide" : ""}`} style={{ animationDelay: `${idx * 40}ms` }}>
                 <Card title={t(`widget.${w.id}` as TranslationKey)} icon={WIDGET_ICONS[w.id]}>
-                  {w.id === "setup" ? <SetupWidget /> : w.id === "alerts" ? <AlertsWidget /> : <PendingWidget stage={def.stage} moduleId={def.moduleId} />}
+                  {w.id === "setup" ? (
+                    <SetupWidget />
+                  ) : w.id === "alerts" ? (
+                    <AlertsWidget />
+                  ) : widgetReady(w.id) && ["balance", "availableAfterBills", "upcomingBills", "recentExpenses", "goals"].includes(w.id) ? (
+                    <FinanceWidget id={w.id} summary={finance} />
+                  ) : (
+                    <PendingWidget stage={def.stage} moduleId={def.moduleId} />
+                  )}
                 </Card>
               </div>
             );

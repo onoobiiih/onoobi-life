@@ -20,9 +20,9 @@ export interface ModuleDef {
   route?: string;
 }
 
-/** Um módulo está pronto quando tem rota e sua etapa já foi lançada (ou foi liberado individualmente). */
+/** Um módulo está pronto (verde) quando tem rota: é liberado individualmente, sem esperar a etapa inteira. */
 export function isModuleReady(m: { stage: number; route?: string }): boolean {
-  return Boolean(m.route) && m.stage <= CURRENT_STAGE;
+  return Boolean(m.route);
 }
 
 /** Funcionalidades da Etapa 1, já disponíveis, com o caminho exato no app. */
@@ -39,11 +39,11 @@ export const FOUNDATION_FEATURES: Array<{ id: string; icon: string; route: strin
 
 export const MODULES: ModuleDef[] = [
   // Finanças — Etapa 2
-  { id: "accounts", area: "finance", stage: 2, icon: "wallet" },
-  { id: "transactions", area: "finance", stage: 2, icon: "list" },
-  { id: "budgets", area: "finance", stage: 2, icon: "pie" },
-  { id: "bills", area: "finance", stage: 2, icon: "calendarCheck" },
-  { id: "goals", area: "finance", stage: 2, icon: "star" },
+  { id: "accounts", area: "finance", stage: 2, icon: "wallet" , route: "/finance/accounts" },
+  { id: "transactions", area: "finance", stage: 2, icon: "list" , route: "/finance/transactions" },
+  { id: "budgets", area: "finance", stage: 2, icon: "pie" , route: "/finance/budgets" },
+  { id: "bills", area: "finance", stage: 2, icon: "calendarCheck" , route: "/finance/bills" },
+  { id: "goals", area: "finance", stage: 2, icon: "star" , route: "/finance/goals" },
   { id: "debts", area: "finance", stage: 2, icon: "trendingDown" },
   { id: "reports", area: "finance", stage: 2, icon: "chart" },
   { id: "receipts", area: "finance", stage: 2, icon: "scan" },
@@ -136,11 +136,12 @@ export interface QuickActionDef {
   id: string;
   stage: Stage;
   icon: string;
+  route?: string;
 }
 
 export const QUICK_ACTIONS: QuickActionDef[] = [
-  { id: "addExpense", stage: 2, icon: "minus" },
-  { id: "addIncome", stage: 2, icon: "plus" },
+  { id: "addExpense", stage: 2, icon: "minus", route: "/finance/transactions?new=expense" },
+  { id: "addIncome", stage: 2, icon: "plus", route: "/finance/transactions?new=income" },
   { id: "scanReceipt", stage: 2, icon: "scan" },
   { id: "addReminder", stage: 3, icon: "bell" },
   { id: "addTask", stage: 3, icon: "check" },

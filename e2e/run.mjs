@@ -134,8 +134,8 @@ try {
   });
 
   await step("module page + stages page: green items open the right screen", async () => {
-    await page.getByRole("button", { name: /Orçamento inteligente/ }).click();
-    await page.waitForURL("**/m/budgets");
+    await page.getByRole("button", { name: /Relatórios/ }).click();
+    await page.waitForURL("**/m/reports");
     await page.getByText("Este módulo será liberado na Etapa 2").waitFor();
     await page.waitForTimeout(600);
     await page.screenshot({ path: join(shots, "06a-module-page-mobile.png") });
@@ -149,7 +149,72 @@ try {
     await page.getByText("Autenticação em dois fatores (2FA)").waitFor();
     await page.goto(ORIGIN + "/roadmap");
     await page.getByRole("link", { name: /Contas a pagar/ }).click();
-    await page.waitForURL("**/m/bills");
+    await page.waitForURL("**/finance/bills");
+    await page.goto(ORIGIN + "/roadmap");
+    await page.getByText("Em andamento").waitFor();
+  });
+
+  await step("stage 2 finance: account, expense, income, budget, bill, goal", async () => {
+    await page.goto(ORIGIN + "/finance/accounts");
+    await page.getByRole("button", { name: "Nova conta" }).first().click();
+    await page.getByLabel("Nome da conta").fill("Nubank");
+    await page.getByLabel(/Saldo inicial/).fill("2.500,00");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("R$ 2.500,00").first().waitFor();
+    // despesa pela ação rápida
+    await page.goto(ORIGIN + "/");
+    await page.getByRole("button", { name: "Adicionar", exact: true }).click();
+    await page.getByRole("button", { name: /Adicionar despesa/ }).click();
+    await page.waitForURL("**/finance/transactions**");
+    await page.getByLabel(/^Valor/).fill("123,45");
+    await page.getByLabel("Categoria", { exact: true }).selectOption("groceries");
+    await page.getByLabel("Descrição", { exact: true }).fill("Mercado");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("Lançamento salvo").waitFor();
+    await page.getByText("Mercado", { exact: true }).first().waitFor();
+    // receita
+    await page.getByRole("button", { name: /Receita/ }).first().click();
+    await page.getByLabel(/^Valor/).fill("5000");
+    await page.getByLabel("Categoria", { exact: true }).selectOption("salary");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("Lançamento salvo").first().waitFor();
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: join(shots, "17-transactions-mobile.png"), fullPage: true });
+    // orçamento
+    await page.goto(ORIGIN + "/finance/budgets");
+    await page.getByRole("button", { name: "Novo orçamento" }).first().click();
+    await page.getByLabel("Categoria", { exact: true }).selectOption("groceries");
+    await page.getByLabel(/^Limite/).fill("200");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("61.7%").waitFor();
+    // conta a pagar + pagamento
+    await page.goto(ORIGIN + "/finance/bills");
+    await page.getByRole("button", { name: "Nova conta a pagar" }).first().click();
+    await page.getByLabel("Nome", { exact: true }).fill("Aluguel");
+    await page.getByLabel(/^Valor/).fill("1500");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: /Marcar como paga/ }).first().click();
+    await page.getByRole("dialog").getByRole("button", { name: /Marcar como paga/ }).click();
+    await page.getByText("Conta paga e despesa registrada").waitFor();
+    // sonho
+    await page.goto(ORIGIN + "/finance/goals");
+    await page.getByRole("button", { name: "Novo sonho" }).first().click();
+    await page.getByLabel("Qual é o sonho?").fill("Viagem");
+    await page.getByLabel(/Valor necessário/).fill("10000");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByRole("button", { name: /Adicionar valor/ }).click();
+    await page.getByLabel(/^Valor/).fill("2500");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("25%").waitFor();
+    // visão geral e painel inicial com dados reais
+    await page.goto(ORIGIN + "/finance");
+    await page.getByText("Saldo total · BRL").waitFor();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "18-finance-overview-mobile.png"), fullPage: true });
+    await page.goto(ORIGIN + "/");
+    await page.getByText("R$ 5.876,55").first().waitFor();
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(shots, "19-dashboard-with-finance.png"), fullPage: true });
   });
 
   await step("appearance: switch to dark theme", async () => {

@@ -8,7 +8,8 @@ import { PageLoading, Toasts } from "./components/ui.tsx";
 import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage } from "./pages/Auth.tsx";
 import { OnboardingPage } from "./pages/Onboarding.tsx";
 import { DashboardPage } from "./pages/Dashboard.tsx";
-import { FinancePage, MyLifePage, NotificationsPage } from "./pages/Hub.tsx";
+import { MyLifePage, NotificationsPage } from "./pages/Hub.tsx";
+import { FinanceOverviewPage, AccountsPage, TransactionsPage, BudgetsPage, BillsPage, GoalsPage } from "./pages/Finance.tsx";
 import { SettingsPage } from "./pages/Settings.tsx";
 import { AdminPage } from "./pages/Admin.tsx";
 import { RoadmapPage } from "./pages/Roadmap.tsx";
@@ -41,7 +42,12 @@ function Routes() {
 
   let page;
   if (path === "/") page = <DashboardPage />;
-  else if (path === "/finance") page = <FinancePage />;
+  else if (path === "/finance") page = <FinanceOverviewPage />;
+  else if (path === "/finance/accounts") page = <AccountsPage />;
+  else if (path === "/finance/transactions") page = <TransactionsPage />;
+  else if (path === "/finance/budgets") page = <BudgetsPage />;
+  else if (path === "/finance/bills") page = <BillsPage />;
+  else if (path === "/finance/goals") page = <GoalsPage />;
   else if (path === "/life") page = <MyLifePage />;
   else if (path === "/notifications") page = <NotificationsPage />;
   else if (path === "/profile" || path.startsWith("/profile/")) page = <SettingsPage />;

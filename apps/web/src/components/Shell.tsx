@@ -14,7 +14,7 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose(): voi
     <Sheet open={open} onClose={onClose} title={t("quick.title")}>
       <div className="quick-grid">
         {QUICK_ACTIONS.map((a) => {
-          const available = a.stage <= CURRENT_STAGE;
+          const available = Boolean(a.route) || a.stage <= CURRENT_STAGE;
           return (
             <button
               key={a.id}
@@ -22,10 +22,8 @@ export function QuickAddSheet({ open, onClose }: { open: boolean; onClose(): voi
               aria-disabled={!available}
               onClick={() => {
                 // Nenhuma ação pendente é simulada: o usuário é informado de quando ela chega.
-                if (!available) {
-                  onClose();
-                  navigate(`/roadmap?stage=${a.stage}`);
-                }
+                onClose();
+                navigate(available && a.route ? a.route : `/roadmap?stage=${a.stage}`);
               }}
             >
               <span className="card-icon">
