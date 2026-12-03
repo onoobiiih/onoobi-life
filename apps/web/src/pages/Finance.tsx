@@ -109,6 +109,7 @@ export interface Summary {
   billsDue30Minor: number;
   availableAfterBillsMinor: number | null;
   goals: Goal[];
+  goalsSaved?: { currency: string; savedMinor: number }[];
   budgets: Budget[];
 }
 interface CustomCategory {
@@ -436,6 +437,11 @@ export function FinanceOverviewPage() {
                 <div className="fin-hero-value">{money(tot.assetsMinor - tot.debtMinor, tot.currency)}</div>
               </div>
             ))}
+            {(s.goalsSaved ?? []).length > 0 && (
+              <div className="small muted">
+                {t("simple.inGoals", { amount: (s.goalsSaved ?? []).map((g) => money(g.savedMinor, g.currency)).join(" · ") })}
+              </div>
+            )}
             {s.availableAfterBillsMinor !== null && s.billsDue30Minor > 0 && (
               <div className="small muted">{t("simple.free30", { amount: money(s.availableAfterBillsMinor, s.currency) })}</div>
             )}
@@ -652,7 +658,7 @@ export function AccountsPage() {
         <Spinner />
       ) : active.length === 0 && archived.length === 0 ? (
         <div className="card">
-          <EmptyState icon="wallet" title={t("acc.empty")} body={t("fin.start")} action={<button className="btn primary" onClick={() => setEditing("new")}><Icon name="plus" size={16} /> {t("acc.new")}</button>} />
+          <EmptyState icon="wallet" title={t("acc.empty")} body={t("fin.start")} />
         </div>
       ) : (
         <div className="stack">
@@ -839,7 +845,7 @@ export function BudgetsPage() {
       {!budgets ? (
         <Spinner />
       ) : budgets.length === 0 ? (
-        <div className="card"><EmptyState icon="pie" title={t("bud.empty")} action={<button className="btn primary" onClick={() => setOpen(true)}><Icon name="plus" size={16} /> {t("bud.new")}</button>} /></div>
+        <div className="card"><EmptyState icon="pie" title={t("bud.empty")} /></div>
       ) : (
         <div className="widgets" style={{ marginTop: 0 }}>
           {budgets.map((b) => {
@@ -1020,7 +1026,7 @@ export function BillsPage() {
       {!bills ? (
         <Spinner />
       ) : bills.length === 0 ? (
-        <div className="card"><EmptyState icon="calendarCheck" title={t("bill.empty")} action={<button className="btn primary" onClick={() => setEditing("new")}><Icon name="plus" size={16} /> {t("bill.new")}</button>} /></div>
+        <div className="card"><EmptyState icon="calendarCheck" title={t("bill.empty")} /></div>
       ) : (
         <div className="stack">
           <div className="card">
@@ -1086,6 +1092,12 @@ export function GoalsPage() {
   const [deadline, setDeadline] = useState("");
   const [priority, setPriority] = useState("medium");
   const [amount, setAmount] = useState("");
+  const [fromAccount, setFromAccount] = useState("");
+  const { accounts, reload: reloadAccounts } = useAccounts();
+  const contribAccounts = contrib ? (accounts ?? []).filter((a) => !a.archived && a.currency === contrib.goal.currency && a.type !== "credit_card") : [];
+  useEffect(() => {
+    if (contrib && !contribAccounts.some((a) => a.id === fromAccount)) setFromAccount(contribAccounts[0]?.id ?? "");
+  }, [contrib, contribAccounts, fromAccount]);
   const load = useCallback(() => get<{ goals: Goal[] }>("/api/finance/goals").then((r) => setGoals(r.goals)), []);
   useEffect(() => {
     load().catch(() => setGoals([]));
@@ -1102,12 +1114,12 @@ export function GoalsPage() {
     },
   });
   const amountMinor = contrib ? parseMoney(amount, contrib.goal.currency) : null;
-  const addContribution = useSubmit(() => post(`/api/finance/goals/${contrib!.goal.id}/contributions`, { amountMinor: (amountMinor ?? 0) * contrib!.sign }), {
+  const addContribution = useSubmit(() => post(`/api/finance/goals/${contrib!.goal.id}/contributions`, { amountMinor: (amountMinor ?? 0) * contrib!.sign, accountId: fromAccount || null }), {
     async onSuccess() {
       toast(t("common.saved"));
       setContrib(null);
       setAmount("");
-      await load();
+      await Promise.all([load(), reloadAccounts()]);
     },
   });
   async function remove(id: string) {
@@ -1121,7 +1133,7 @@ export function GoalsPage() {
       {!goals ? (
         <Spinner />
       ) : goals.length === 0 ? (
-        <div className="card"><EmptyState icon="star" title={t("goal.empty")} action={<button className="btn primary" onClick={() => setCreating(true)}><Icon name="plus" size={16} /> {t("goal.new")}</button>} /></div>
+        <div className="card"><EmptyState icon="star" title={t("goal.empty")} /></div>
       ) : (
         <div className="widgets" style={{ marginTop: 0 }}>
           {goals.map((g) => (
@@ -1180,7 +1192,23 @@ export function GoalsPage() {
         <Sheet open onClose={() => setContrib(null)} title={`${contrib.sign > 0 ? t("goal.add") : t("goal.withdraw")}: ${contrib.goal.name}`}>
           <form className="stack" style={{ marginTop: 12 }} onSubmit={addContribution.submit}>
             <MoneyField label={t("goal.amount")} value={amount} onChange={setAmount} currency={contrib.goal.currency} />
-            <button className="btn primary" disabled={addContribution.busy || amountMinor === null || amountMinor <= 0}>{t("common.save")}</button>
+            {accounts && contribAccounts.length === 0 ? (
+              <div className="stack tight">
+                <p className="muted small">{t("tx.needAccount")}</p>
+                <Link to="/finance/accounts?new=1" className="btn outline" title={t("acc.new")}>{t("acc.new")}</Link>
+              </div>
+            ) : (
+              <SelectField
+                label={contrib.sign > 0 ? t("goal.fromAccount") : t("goal.toAccount")}
+                value={fromAccount}
+                onChange={(e) => setFromAccount(e.target.value)}
+                options={contribAccounts.map((a) => ({ value: a.id, label: `${a.name} · ${money(a.balanceMinor, a.currency)}` }))}
+              />
+            )}
+            {contrib.sign > 0 && amountMinor !== null && (contribAccounts.find((a) => a.id === fromAccount)?.balanceMinor ?? 0) < amountMinor && (
+              <p className="small" style={{ color: "var(--danger)" }}>{t("goal.insufficient")}</p>
+            )}
+            <button className="btn primary" disabled={addContribution.busy || amountMinor === null || amountMinor <= 0 || !fromAccount || (contrib.sign > 0 && (contribAccounts.find((a) => a.id === fromAccount)?.balanceMinor ?? 0) < amountMinor)}>{t("common.save")}</button>
           </form>
         </Sheet>
       )}

@@ -209,10 +209,13 @@ try {
     // visão geral e painel inicial com dados reais
     await page.goto(ORIGIN + "/finance");
     await page.getByText("Saldo total · BRL").waitFor();
+    // R$ 2.500 guardados no sonho saem do saldo: 5.876,55 − 2.500 = 3.376,55
+    await page.getByText("R$ 3.376,55").first().waitFor();
+    await page.getByText("Guardado em Meus Sonhos: R$ 2.500,00").waitFor();
     await page.waitForTimeout(700);
     await page.screenshot({ path: join(shots, "18-finance-overview-mobile.png"), fullPage: true });
     await page.goto(ORIGIN + "/");
-    await page.getByText("R$ 5.876,55").first().waitFor();
+    await page.getByText("R$ 3.376,55").first().waitFor();
     await page.waitForTimeout(700);
     await page.screenshot({ path: join(shots, "19-dashboard-with-finance.png"), fullPage: true });
   });

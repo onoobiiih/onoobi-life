@@ -781,7 +781,7 @@ export const ptBR: Dictionary = {
   "goal.add": "Adicionar valor",
   "goal.withdraw": "Retirar",
   "goal.amount": "Valor",
-  "goal.virtualNote": "Os valores aqui são o seu planejamento — não é dinheiro separado em um banco.",
+  "goal.virtualNote": "O valor que você guarda sai do saldo da conta escolhida. Se retirar ou excluir o sonho, ele volta para a conta.",
   "goal.done": "Alcançado",
   "goal.empty": "Nenhum sonho ainda. Casa, carro, viagem, reserva de emergência…",
   "goal.icon": "Ícone",
@@ -810,4 +810,8 @@ export const ptBR: Dictionary = {
   "simple.hint.budgets": "Escolha um limite para uma categoria. Cada gasto nela enche a barra.",
   "simple.hint.bills": "Contas com vencimento. Toque em “Marcar como paga” quando pagar.",
   "simple.hint.goals": "Junte dinheiro para algo, passo a passo.",
+  "goal.fromAccount": "Tirar de qual conta?",
+  "goal.toAccount": "Devolver para qual conta?",
+  "simple.inGoals": "Guardado em Meus Sonhos: {amount}",
+  "goal.insufficient": "Essa conta não tem saldo suficiente.",
 };

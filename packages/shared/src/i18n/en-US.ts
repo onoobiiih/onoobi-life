@@ -780,7 +780,7 @@ export const enUS = {
   "goal.add": "Add money",
   "goal.withdraw": "Withdraw",
   "goal.amount": "Amount",
-  "goal.virtualNote": "Amounts here are your plan — they're not money set aside at a bank.",
+  "goal.virtualNote": "Money you save here leaves the chosen account's balance. If you withdraw it or delete the dream, it goes back.",
   "goal.done": "Achieved",
   "goal.empty": "No dreams yet. A house, a car, a trip, an emergency fund…",
   "goal.icon": "Icon",
@@ -809,6 +809,10 @@ export const enUS = {
   "simple.hint.budgets": "Pick a limit for a category. Each expense in it fills the bar.",
   "simple.hint.bills": "Bills with a due date. Tap “Mark as paid” when you pay.",
   "simple.hint.goals": "Save up for something, step by step.",
+  "goal.fromAccount": "Take it from which account?",
+  "goal.toAccount": "Return it to which account?",
+  "simple.inGoals": "Saved in My Dreams: {amount}",
+  "goal.insufficient": "This account doesn't have enough balance.",
 };
 
 export type TranslationKey = keyof typeof enUS;

@@ -125,6 +125,26 @@ describe("finance (stage 2, part 1)", () => {
     assert.equal((await c.post("/api/finance/bills", { name: "Bad", amountMinor: 1, currency: "USD", dueDate: "2026-12-10", paymentLink: "javascript:alert(1)" })).status, 400);
   });
 
+  test("goals: money saved leaves the chosen account and returns on withdraw/delete", async () => {
+    const bal = async () => (await c.get("/api/finance/accounts")).body.accounts.find((a: { id: string }) => a.id === savings).balanceMinor as number;
+    await c.post("/api/finance/transactions", { kind: "income", accountId: savings, amountMinor: 100000, category: "salary" });
+    const start = await bal();
+    const g = (await c.post("/api/finance/goals", { name: "Truck", currency: "USD", targetMinor: 500000 })).body.goal.id;
+    assert.equal((await c.post(`/api/finance/goals/${g}/contributions`, { amountMinor: 1000, accountId: "nope" })).status, 400);
+    assert.equal((await c.post(`/api/finance/goals/${g}/contributions`, { amountMinor: start + 1, accountId: savings })).status, 400, "more than the balance");
+    assert.equal((await c.post(`/api/finance/goals/${g}/contributions`, { amountMinor: 40000, accountId: savings })).status, 201);
+    assert.equal(await bal(), start - 40000);
+    const s = await c.get("/api/finance/summary");
+    assert.ok(s.body.goalsSaved.some((x: { currency: string; savedMinor: number }) => x.currency === "USD" && x.savedMinor >= 40000));
+    await c.post(`/api/finance/goals/${g}/contributions`, { amountMinor: -10000, accountId: savings });
+    assert.equal(await bal(), start - 30000);
+    // conta usada por um sonho é arquivada, não apagada
+    assert.equal((await c.del(`/api/finance/accounts/${savings}`)).body.archived, true);
+    await c.patch(`/api/finance/accounts/${savings}`, { archived: false });
+    await c.del(`/api/finance/goals/${g}`);
+    assert.equal(await bal(), start);
+  });
+
   test("goals: contributions, monthly needed, completion notification", async () => {
     const g = await c.post("/api/finance/goals", { name: "Emergency fund", targetMinor: 120000, currency: "USD", deadline: "2027-12-03" });
     assert.equal(g.status, 201);

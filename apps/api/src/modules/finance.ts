@@ -130,6 +130,12 @@ async function balances(db: Db, userId: string): Promise<Map<string, number>> {
     [userId],
   );
   for (const s of incoming) out.set(s.transfer_account_id, (out.get(s.transfer_account_id) ?? 0) + Number(s.total));
+  // Meus Sonhos: o que foi guardado sai da conta; o que foi retirado volta.
+  const saved = await db.all<{ account_id: string; total: number }>(
+    "SELECT account_id, SUM(amount_minor) AS total FROM goal_contributions WHERE user_id = ? AND account_id IS NOT NULL GROUP BY account_id",
+    [userId],
+  );
+  for (const s of saved) out.set(s.account_id, (out.get(s.account_id) ?? 0) - Number(s.total));
   return out;
 }
 
@@ -342,6 +348,10 @@ export const financeRoutes: Route[] = [
         // Estimativa: saldo em contas (exceto cartões) na moeda principal − contas a vencer em 30 dias.
         availableAfterBillsMinor: accounts.length ? cashLike - due30 : null,
         goals: goals.slice(0, 3),
+        // Total guardado em Meus Sonhos por moeda (já descontado dos saldos das contas).
+        goalsSaved: [...goals.reduce((m, g) => m.set(g.currency, (m.get(g.currency) ?? 0) + g.savedMinor), new Map<string, number>())]
+          .filter(([, v]) => v > 0)
+          .map(([currency, savedMinor]) => ({ currency, savedMinor })),
         budgets: await budgetList(db, uid, p.today),
       };
     },
@@ -434,7 +444,7 @@ export const financeRoutes: Route[] = [
       const uid = ctx.auth!.userId;
       await ownAccount(db, uid, ctx.params.id);
       const used = Number(
-        (await db.get<{ n: number }>("SELECT COUNT(*) AS n FROM transactions WHERE user_id = ? AND (account_id = ? OR transfer_account_id = ?)", [uid, ctx.params.id, ctx.params.id]))?.n ?? 0,
+        (await db.get<{ n: number }>("SELECT (SELECT COUNT(*) FROM transactions WHERE user_id = ? AND (account_id = ? OR transfer_account_id = ?)) + (SELECT COUNT(*) FROM goal_contributions WHERE user_id = ? AND account_id = ?) AS n", [uid, ctx.params.id, ctx.params.id, uid, ctx.params.id]))?.n ?? 0,
       );
       if (used > 0) {
         // Com histórico: arquiva em vez de apagar, para não perder lançamentos.
@@ -889,10 +899,19 @@ export const financeRoutes: Route[] = [
       const amount = money(b, "amountMinor", { allowNegative: true });
       const saved = Number((await db.get<{ s: number }>("SELECT COALESCE(SUM(amount_minor), 0) AS s FROM goal_contributions WHERE goal_id = ?", [goal.id]))?.s ?? 0);
       if (saved + amount < 0) throw badRequest({ amountMinor: "below_zero" });
-      await db.run("INSERT INTO goal_contributions (id, goal_id, user_id, amount_minor, date, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)", [
+      // Conta de onde o dinheiro sai (ou para onde volta). Opcional: sem conta, é só planejamento.
+      let accountId: string | null = null;
+      if (b.accountId !== undefined && b.accountId !== null && b.accountId !== "") {
+        const acc = await ownAccount(db, uid, b.accountId);
+        if (toBool(acc.archived) || acc.currency.trim() !== String(goal.currency).trim()) throw badRequest({ accountId: "invalid" });
+        accountId = acc.id;
+        if (amount > 0 && ((await balances(db, uid)).get(acc.id) ?? 0) < amount) throw badRequest({ amountMinor: "insufficient" });
+      }
+      await db.run("INSERT INTO goal_contributions (id, goal_id, user_id, account_id, amount_minor, date, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", [
         newId(),
         goal.id,
         uid,
+        accountId,
         amount,
         date(b, "date", p.today),
         txt(b, "note", 200),
