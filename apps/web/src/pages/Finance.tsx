@@ -160,7 +160,7 @@ export function useAccounts() {
 }
 
 /** Campo de valor monetário: aceita "1.234,56" ou "1,234.56"; envia unidades menores. */
-function MoneyField({ label, value, onChange, currency, allowNegative, hint, required = true }: { label: string; value: string; onChange(v: string): void; currency: string; allowNegative?: boolean; hint?: ReactNode; required?: boolean }) {
+export function MoneyField({ label, value, onChange, currency, allowNegative, hint, required = true }: { label: string; value: string; onChange(v: string): void; currency: string; allowNegative?: boolean; hint?: ReactNode; required?: boolean }) {
   const { t } = useApp();
   const parsed = value.trim() ? parseMoney(value, currency) : null;
   const invalid = value.trim() !== "" && (parsed === null || (!allowNegative && parsed < 0));
@@ -178,9 +178,9 @@ function MoneyField({ label, value, onChange, currency, allowNegative, hint, req
   );
 }
 
-const inputFromMinor = (m: number) => (m / 100).toFixed(2);
+export const inputFromMinor = (m: number) => (m / 100).toFixed(2);
 
-function confirmDelete(t: (k: TranslationKey) => string) {
+export function confirmDelete(t: (k: TranslationKey) => string) {
   return window.confirm(t("common.confirmDelete"));
 }
 
@@ -191,10 +191,11 @@ const FIN_TILES = [
   { id: "budgets", to: "/finance/budgets", icon: "pie" },
   { id: "bills", to: "/finance/bills", icon: "calendarCheck" },
   { id: "goals", to: "/finance/goals", icon: "star" },
+  { id: "debts", to: "/finance/debts", icon: "trendingDown" },
 ] as const;
 
 /** Cabeçalho simples: voltar para Finanças, título, uma frase curta e o botão principal. */
-function PageHead({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
+export function PageHead({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   const { t } = useApp();
   return (
     <div className="simple-head">
@@ -209,7 +210,7 @@ function PageHead({ title, hint, action }: { title: string; hint?: string; actio
 }
 
 /** Campos pouco usados ficam escondidos até a pessoa pedir. */
-function MoreOptions({ children }: { children: ReactNode }) {
+export function MoreOptions({ children }: { children: ReactNode }) {
   const { t } = useApp();
   return (
     <details className="more-options">

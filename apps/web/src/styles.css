@@ -453,7 +453,7 @@ a.chip:hover { border-color: var(--accent); }
 .fin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .btn.big { min-height: 56px; font-size: 1rem; justify-content: center; }
 .tile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-@media (min-width: 900px) { .tile-grid { grid-template-columns: repeat(5, 1fr); } }
+@media (min-width: 900px) { .tile-grid { grid-template-columns: repeat(3, 1fr); } }
 .tile { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text); min-height: 128px; transition: border-color .15s, transform .15s; }
 .tile:hover { border-color: var(--accent); transform: translateY(-1px); }
 .tile .card-icon { margin-bottom: 4px; }

@@ -18,6 +18,9 @@ export function RoadmapContent({ admin = false }: { admin?: boolean }) {
   }, [focus]);
   const next = CURRENT_STAGE + 1;
 
+  // Próximo módulo a ser liberado: o primeiro ainda não pronto, na ordem das etapas.
+  const nextModule = [...MODULES].sort((a, b) => a.stage - b.stage).find((m) => !isModuleReady(m));
+
   return (
     <div className="stack">
       <div className="card stack tight">
@@ -25,6 +28,10 @@ export function RoadmapContent({ admin = false }: { admin?: boolean }) {
           <span className="card-icon"><Icon name="info" size={18} /></span>
           {t("roadmap.howTitle")}
         </h3>
+        <div className="notice success small">
+          <Icon name="info" />
+          <span>{t("roadmap.notTasks")}</span>
+        </div>
         <ul className="small" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6, color: "var(--muted)" }}>
           <li>{t("roadmap.how1")}</li>
           <li>{t("roadmap.how2")}</li>
@@ -53,7 +60,8 @@ export function RoadmapContent({ admin = false }: { admin?: boolean }) {
 
       <div className="roadmap">
         {STAGES.map((s) => {
-          const mods = MODULES.filter((m) => m.stage === s);
+          // Ordem de liberação: prontos primeiro, depois os que faltam na ordem em que serão liberados.
+          const mods = MODULES.filter((m) => m.stage === s).sort((a, b) => Number(isModuleReady(b)) - Number(isModuleReady(a)));
           const anyReady = mods.some((m) => isModuleReady(m));
           const status = s <= CURRENT_STAGE ? "done" : anyReady ? "inProgress" : s === next ? "next" : "planned";
           return (
@@ -82,7 +90,9 @@ export function RoadmapContent({ admin = false }: { admin?: boolean }) {
                       const ready = isModuleReady(m);
                       return (
                         <Link key={m.id} to={moduleHref(m)} className={`chip ${ready ? "ready" : "pending"}`} title={t(`module.${m.id}` as TranslationKey)}>
-                          <Icon name={ready ? "check" : m.icon} size={14} /> {t(`module.${m.id}` as TranslationKey)} <Icon name="chevronRight" size={12} className="chev" />
+                          <Icon name={ready ? "check" : m.icon} size={14} /> {t(`module.${m.id}` as TranslationKey)}
+                          {m.id === nextModule?.id && <span className="badge warning" style={{ marginLeft: 4 }}>{t("roadmap.nextUp")}</span>}
+                          <Icon name="chevronRight" size={12} className="chev" />
                         </Link>
                       );
                     })}

@@ -18,6 +18,7 @@ import { notificationRoutes } from "./modules/notifications.ts";
 import { adminRoutes, planRoutes } from "./modules/admin.ts";
 import { systemRoutes } from "./modules/system.ts";
 import { financeRoutes } from "./modules/finance.ts";
+import { debtRoutes } from "./modules/debts.ts";
 
 const MAX_BODY_BYTES = 512 * 1024;
 
@@ -31,7 +32,7 @@ const healthRoute: Route = {
   },
 };
 
-const ROUTES: CompiledRoute[] = [healthRoute, ...authRoutes, ...meRoutes, ...notificationRoutes, ...planRoutes, ...systemRoutes, ...adminRoutes, ...financeRoutes].map(compile);
+const ROUTES: CompiledRoute[] = [healthRoute, ...authRoutes, ...meRoutes, ...notificationRoutes, ...planRoutes, ...systemRoutes, ...adminRoutes, ...financeRoutes, ...debtRoutes].map(compile);
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",

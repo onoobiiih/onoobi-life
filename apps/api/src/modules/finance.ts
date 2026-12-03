@@ -40,7 +40,7 @@ const MAX_MINOR = 100_000_000_000_000; // 1 trilhão em unidades menores
 
 /* ------------------------------------------------------------ helpers */
 
-function txt(b: Record<string, unknown>, key: string, max: number, required = false): string | null {
+export function txt(b: Record<string, unknown>, key: string, max: number, required = false): string | null {
   let v: string | null;
   try {
     v = cleanText(b[key], max);
@@ -51,7 +51,7 @@ function txt(b: Record<string, unknown>, key: string, max: number, required = fa
   return v;
 }
 
-function money(b: Record<string, unknown>, key: string, opts: { allowZero?: boolean; allowNegative?: boolean } = {}): number {
+export function money(b: Record<string, unknown>, key: string, opts: { allowZero?: boolean; allowNegative?: boolean } = {}): number {
   const v = b[key];
   if (typeof v !== "number" || !Number.isSafeInteger(v) || Math.abs(v) > MAX_MINOR) throw badRequest({ [key]: "invalid" });
   if (!opts.allowNegative && v < 0) throw badRequest({ [key]: "invalid" });
@@ -59,19 +59,19 @@ function money(b: Record<string, unknown>, key: string, opts: { allowZero?: bool
   return v;
 }
 
-function oneOf<T extends string>(b: Record<string, unknown>, key: string, values: readonly T[], fallback?: T): T {
+export function oneOf<T extends string>(b: Record<string, unknown>, key: string, values: readonly T[], fallback?: T): T {
   const v = b[key] ?? fallback;
   if (typeof v !== "string" || !(values as readonly string[]).includes(v)) throw badRequest({ [key]: "invalid" });
   return v as T;
 }
 
-function date(b: Record<string, unknown>, key: string, fallback?: string): string {
+export function date(b: Record<string, unknown>, key: string, fallback?: string): string {
   const v = b[key] ?? fallback;
   if (!isIsoDate(v)) throw badRequest({ [key]: "invalid" });
   return v;
 }
 
-async function prefs(ctx: Ctx): Promise<{ currency: string; timezone: string; language: Language; today: string }> {
+export async function prefs(ctx: Ctx): Promise<{ currency: string; timezone: string; language: Language; today: string }> {
   const r = await ctx.services.db.get<{ currency: string; timezone: string; language: Language }>(
     "SELECT currency, timezone, language FROM user_preferences WHERE user_id = ?",
     [ctx.auth!.userId],
@@ -93,7 +93,7 @@ interface AccountRow {
   created_at: string;
 }
 
-async function ownAccount(db: Db, userId: string, id: unknown): Promise<AccountRow> {
+export async function ownAccount(db: Db, userId: string, id: unknown): Promise<AccountRow> {
   if (typeof id !== "string") throw badRequest({ accountId: "invalid" });
   const a = await db.get<AccountRow>("SELECT * FROM financial_accounts WHERE id = ? AND user_id = ?", [id, userId]);
   if (!a) throw badRequest({ accountId: "invalid" });
@@ -105,7 +105,7 @@ async function customCategoryIds(db: Db, userId: string, kind: "income" | "expen
   return new Set(rows.map((r) => `custom:${r.id}`));
 }
 
-async function validCategory(db: Db, userId: string, kind: "income" | "expense", v: unknown): Promise<string> {
+export async function validCategory(db: Db, userId: string, kind: "income" | "expense", v: unknown): Promise<string> {
   const builtin: readonly string[] = kind === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
   if (typeof v === "string" && builtin.includes(v)) return v;
   if (typeof v === "string" && (await customCategoryIds(db, userId, kind)).has(v)) return v;
@@ -113,7 +113,7 @@ async function validCategory(db: Db, userId: string, kind: "income" | "expense",
 }
 
 /** Saldos por conta: abertura + receitas − despesas − transferências enviadas + transferências recebidas. */
-async function balances(db: Db, userId: string): Promise<Map<string, number>> {
+export async function balances(db: Db, userId: string): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   const accs = await db.all<{ id: string; opening_balance_minor: number }>("SELECT id, opening_balance_minor FROM financial_accounts WHERE user_id = ?", [userId]);
   for (const a of accs) out.set(a.id, Number(a.opening_balance_minor));
@@ -156,7 +156,7 @@ function accountDto(a: AccountRow, balance: number) {
 }
 
 /** Alertas de orçamento (50/75/90/100%), idempotentes por período e limite. */
-async function checkBudgets(ctx: Ctx, db: Db, category: string, currency: string) {
+export async function checkBudgets(ctx: Ctx, db: Db, category: string, currency: string) {
   const p = await prefs(ctx);
   const budgets = await db.all<{ id: string; period: "monthly" | "weekly"; amount_minor: number; currency: string }>(
     "SELECT id, period, amount_minor, currency FROM budgets WHERE user_id = ? AND category = ? AND currency = ?",

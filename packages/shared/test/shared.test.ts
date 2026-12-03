@@ -172,3 +172,20 @@ test("finance option lists are translated", () => {
   for (const a of ACCOUNT_TYPES) assert.ok(`accountType.${a}` in en, `accountType.${a}`);
   for (const p of PAYMENT_METHODS) assert.ok(`payment.${p}` in en, `payment.${p}`);
 });
+
+import { simulatePayoff } from "../src/finance.ts";
+test("simulatePayoff: avalanche pays less interest than snowball; infeasible when below minimums or interest", () => {
+  const debts = [
+    { id: "card", balanceMinor: 500000, aprBp: 2499, minPaymentMinor: 15000 },
+    { id: "car", balanceMinor: 150000, aprBp: 600, minPaymentMinor: 10000 },
+  ];
+  const av = simulatePayoff(debts, 60000, "avalanche");
+  const sn = simulatePayoff(debts, 60000, "snowball");
+  assert.ok(av.feasible && sn.feasible);
+  assert.ok(av.totalInterestMinor <= sn.totalInterestMinor);
+  assert.equal(sn.payoffOrder[0].id, "car");
+  assert.equal(av.payoffOrder.length, 2);
+  assert.equal(simulatePayoff(debts, 20000, "avalanche").feasible, false, "below minimums");
+  assert.equal(simulatePayoff([{ id: "x", balanceMinor: 1000000, aprBp: 3000, minPaymentMinor: 0 }], 2000, "avalanche").feasible, false, "below interest");
+  assert.equal(simulatePayoff([], 1000, "snowball").months, 0);
+});

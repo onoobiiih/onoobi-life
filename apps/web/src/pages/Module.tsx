@@ -50,6 +50,7 @@ export function ModulePage() {
           <Icon name="clock" />
           <div className="stack tight">
             <span>{t("module.page.coming", { stage: m.stage, stageName })}</span>
+            <span className="small">{t("roadmap.notTasksShort")}</span>
             <Link to={`/roadmap?stage=${m.stage}`} className="btn small dark" title={t("module.page.seeStage")}>
               {t("module.page.seeStage")}
             </Link>

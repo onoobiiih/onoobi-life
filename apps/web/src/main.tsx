@@ -1,3 +1,4 @@
+import { DebtsPage } from "./pages/Debts.tsx";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
@@ -48,6 +49,7 @@ function Routes() {
   else if (path === "/finance/budgets") page = <BudgetsPage />;
   else if (path === "/finance/bills") page = <BillsPage />;
   else if (path === "/finance/goals") page = <GoalsPage />;
+  else if (path === "/finance/debts") page = <DebtsPage />;
   else if (path === "/life") page = <MyLifePage />;
   else if (path === "/notifications") page = <NotificationsPage />;
   else if (path === "/profile" || path.startsWith("/profile/")) page = <SettingsPage />;

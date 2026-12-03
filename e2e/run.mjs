@@ -220,6 +220,28 @@ try {
     await page.screenshot({ path: join(shots, "19-dashboard-with-finance.png"), fullPage: true });
   });
 
+  await step("stage 2 debts: create debt, pay from account, payoff plan, score", async () => {
+    await page.goto(ORIGIN + "/finance/debts");
+    await page.getByRole("button", { name: "Nova dívida" }).click();
+    await page.getByLabel("Nome da dívida").fill("Cartão Visa");
+    await page.getByLabel(/Quanto você deve hoje/).fill("3.000,00");
+    await page.getByLabel(/Juros ao ano/).fill("24,99");
+    await page.getByLabel(/Pagamento mínimo/).fill("150");
+    await page.getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("R$ 3.000,00").first().waitFor();
+    await page.getByRole("button", { name: /Registrar pagamento/ }).click();
+    await page.getByRole("dialog").getByLabel(/^Valor/).fill("500");
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("R$ 2.500,00").first().waitFor();
+    await page.getByText(/Você fica livre das dívidas em/).waitFor();
+    await page.getByRole("button", { name: /Anotar score/ }).click();
+    await page.getByLabel("Score", { exact: true }).fill("712");
+    await page.getByRole("dialog").getByRole("button", { name: "Salvar" }).click();
+    await page.getByText("712", { exact: true }).first().waitFor();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: join(shots, "20-debts-mobile.png"), fullPage: true });
+  });
+
   await step("appearance: switch to dark theme", async () => {
     await page.goto(ORIGIN + "/profile/appearance");
     await page.getByRole("button", { name: "Escuro" }).click();
