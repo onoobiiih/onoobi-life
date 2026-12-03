@@ -54,6 +54,7 @@ Para carregar o `.env`: `node --env-file=.env ...` ou exporte as variáveis no s
 
 1. Crie sua conta normalmente pela interface.
 2. No servidor: `npm run admin:create -- --email voce@empresa.com`
+   - Sem terminal (ex.: Render gratuito): defina a variável `ADMIN_BOOTSTRAP_EMAIL=voce@empresa.com` e reinicie; só funciona enquanto não houver nenhum admin. Remova a variável depois.
 3. Entre de novo e ative o 2FA em **Perfil → Segurança**. O painel `/admin` só abre com 2FA ativo e verificado.
 
 ## Testes
