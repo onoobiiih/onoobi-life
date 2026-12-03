@@ -5,7 +5,8 @@ import { Link, navigate } from "../router.tsx";
 import { get, post } from "../api.ts";
 import { StageBadge, EmptyState } from "../components/ui.tsx";
 import { relativeTime } from "../options.ts";
-import { MODULES, NOTIFICATION_CATEGORIES } from "@onoobi/shared";
+import { MODULES, NOTIFICATION_CATEGORIES, isModuleReady } from "@onoobi/shared";
+import { moduleHref } from "./Module.tsx";
 import type { ModuleArea, NotificationDto, TranslationKey } from "@onoobi/shared";
 
 function ModuleGrid({ areas }: { areas: ModuleArea[] }) {
@@ -19,8 +20,8 @@ function ModuleGrid({ areas }: { areas: ModuleArea[] }) {
             {MODULES.filter((m) => m.area === area).map((m) => (
               <button
                 key={m.id}
-                className="module-card"
-                onClick={() => navigate(`/roadmap?stage=${m.stage}`)}
+                className={`module-card ${isModuleReady(m) ? "ready" : ""}`}
+                onClick={() => navigate(moduleHref(m))}
               >
                 <div className="row between">
                   <span className="card-icon">

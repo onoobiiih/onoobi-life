@@ -133,13 +133,23 @@ try {
     await page.screenshot({ path: join(shots, "06-finance-hub-mobile.png"), fullPage: true });
   });
 
-  await step("stages page explains how the app advances (from a module card)", async () => {
+  await step("module page + stages page: green items open the right screen", async () => {
     await page.getByRole("button", { name: /Orçamento inteligente/ }).click();
+    await page.waitForURL("**/m/budgets");
+    await page.getByText("Este módulo será liberado na Etapa 2").waitFor();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: join(shots, "06a-module-page-mobile.png") });
+    await page.getByRole("link", { name: "Ver esta etapa" }).click();
     await page.waitForURL("**/roadmap?stage=2");
     await page.getByRole("heading", { name: "Como funcionam as etapas?" }).waitFor();
-    await page.getByText("Próxima").first().waitFor();
     await page.waitForTimeout(900);
     await page.screenshot({ path: join(shots, "06b-roadmap-mobile.png"), fullPage: true });
+    await page.getByRole("link", { name: /Segurança e 2FA/ }).click();
+    await page.waitForURL("**/profile/security");
+    await page.getByText("Autenticação em dois fatores (2FA)").waitFor();
+    await page.goto(ORIGIN + "/roadmap");
+    await page.getByRole("link", { name: /Contas a pagar/ }).click();
+    await page.waitForURL("**/m/bills");
   });
 
   await step("appearance: switch to dark theme", async () => {

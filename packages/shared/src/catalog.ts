@@ -16,7 +16,26 @@ export interface ModuleDef {
   area: ModuleArea;
   stage: Stage;
   icon: string;
+  /** Rota do módulo quando estiver funcionando. Enquanto ausente, o módulo abre sua página informativa. */
+  route?: string;
 }
+
+/** Um módulo está pronto quando tem rota e sua etapa já foi lançada (ou foi liberado individualmente). */
+export function isModuleReady(m: { stage: number; route?: string }): boolean {
+  return Boolean(m.route) && m.stage <= CURRENT_STAGE;
+}
+
+/** Funcionalidades da Etapa 1, já disponíveis, com o caminho exato no app. */
+export const FOUNDATION_FEATURES: Array<{ id: string; icon: string; route: string; adminOnly?: boolean }> = [
+  { id: "dashboard", icon: "home", route: "/" },
+  { id: "profile", icon: "user", route: "/profile/profile" },
+  { id: "security", icon: "shieldCheck", route: "/profile/security" },
+  { id: "languages", icon: "globe", route: "/profile/preferences" },
+  { id: "appearance", icon: "palette", route: "/profile/appearance" },
+  { id: "notifications", icon: "bell", route: "/notifications" },
+  { id: "privacy", icon: "lock", route: "/profile/privacy" },
+  { id: "admin", icon: "shieldCheck", route: "/admin", adminOnly: true },
+];
 
 export const MODULES: ModuleDef[] = [
   // Finanças — Etapa 2

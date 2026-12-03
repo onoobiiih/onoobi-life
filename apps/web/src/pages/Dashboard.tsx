@@ -106,7 +106,11 @@ function PendingWidget({ stage, moduleId }: { stage: number; moduleId?: string }
           {t("common.comingInStage", { stage, stageName: t(`stage.${stage}` as TranslationKey) })} →
         </Link>
         <p>{t("widget.pendingBody")}</p>
-        {mod && <span className="tiny faint">{t(`module.${mod.id}` as TranslationKey)}</span>}
+        {mod && (
+          <Link to={`/m/${mod.id}`} className="small" title={t(`module.${mod.id}` as TranslationKey)}>
+            {t(`module.${mod.id}` as TranslationKey)} →
+          </Link>
+        )}
       </div>
     </div>
   );

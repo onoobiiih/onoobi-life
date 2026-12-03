@@ -31,6 +31,8 @@
 
 - Página **Etapas do ONOOBI LIFE** (`/roadmap`): explica que as etapas são atualizações publicadas pela equipe (não níveis a desbloquear), mostra status de cada etapa, módulos liberados e requisitos. Acessível pelos cards de módulos, selos de etapa, ação rápida, menu lateral e aba **Etapas** do admin (com o passo a passo para avançar).
 
+- Itens das etapas clicáveis: **verde** = pronto (abre direto a tela certa: painel, perfil, segurança, idioma, temas, notificações, privacidade, admin); **cinza** = módulo futuro, abre a página do módulo (`/m/<id>`) com descrição e etapa. Cards de Finanças/Minha Vida e widgets também levam à página do módulo. Ao concluir um módulo, basta definir `route` no catálogo (`packages/shared/src/catalog.ts`) para ele ficar verde em todo o app.
+
 ## Em desenvolvimento
 
 - Nenhum item aberto da Etapa 1.

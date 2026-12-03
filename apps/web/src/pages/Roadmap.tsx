@@ -1,15 +1,16 @@
 import { useEffect } from "react";
 import { Icon } from "../icons.tsx";
 import { useApp } from "../store.tsx";
-import { useLocation } from "../router.tsx";
-import { MODULES, STAGES, CURRENT_STAGE } from "@onoobi/shared";
+import { Link, useLocation } from "../router.tsx";
+import { MODULES, STAGES, CURRENT_STAGE, FOUNDATION_FEATURES, isModuleReady } from "@onoobi/shared";
+import { moduleHref } from "./Module.tsx";
 import type { TranslationKey } from "@onoobi/shared";
 
 const NEEDS: Record<number, TranslationKey> = { 5: "roadmap.stage5.needs", 6: "roadmap.stage6.needs", 7: "roadmap.stage7.needs" };
 
 /** Explica as etapas do produto. `admin` acrescenta o passo a passo para avançar. */
 export function RoadmapContent({ admin = false }: { admin?: boolean }) {
-  const { t } = useApp();
+  const { t, me } = useApp();
   const { query } = useLocation();
   const focus = Number(query.get("stage") ?? 0);
   useEffect(() => {
@@ -29,6 +30,10 @@ export function RoadmapContent({ admin = false }: { admin?: boolean }) {
           <li>{t("roadmap.how2")}</li>
           <li>{t("roadmap.how3")}</li>
         </ul>
+        <div className="row wrap" style={{ gap: 8, marginTop: 4 }}>
+          <span className="chip ready" style={{ cursor: "default" }}><Icon name="check" size={14} /> {t("module.page.available")}</span>
+          <span className="tiny faint">{t("module.page.legend")}</span>
+        </div>
       </div>
 
       {admin && (
@@ -61,13 +66,25 @@ export function RoadmapContent({ admin = false }: { admin?: boolean }) {
                   <span className={`badge ${status === "done" ? "accent" : status === "next" ? "warning" : ""}`}>{t(`roadmap.status.${status}` as TranslationKey)}</span>
                 </div>
                 <p className="small muted">{t(`roadmap.stage${s}.desc` as TranslationKey)}</p>
+                {s === 1 && (
+                  <div className="chips" aria-label={t("roadmap.modules")}>
+                    {FOUNDATION_FEATURES.filter((f) => !f.adminOnly || me?.user.role === "admin").map((f) => (
+                      <Link key={f.id} to={f.route} className="chip ready" title={t(`feature.${f.id}` as TranslationKey)}>
+                        <Icon name="check" size={14} /> {t(`feature.${f.id}` as TranslationKey)} <Icon name="chevronRight" size={12} className="chev" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 {mods.length > 0 && (
                   <div className="chips" aria-label={t("roadmap.modules")}>
-                    {mods.map((m) => (
-                      <span key={m.id} className="chip" style={{ cursor: "default", display: "inline-flex", gap: 6, alignItems: "center" }}>
-                        <Icon name={m.icon} size={14} /> {t(`module.${m.id}` as TranslationKey)}
-                      </span>
-                    ))}
+                    {mods.map((m) => {
+                      const ready = isModuleReady(m);
+                      return (
+                        <Link key={m.id} to={moduleHref(m)} className={`chip ${ready ? "ready" : "pending"}`} title={t(`module.${m.id}` as TranslationKey)}>
+                          <Icon name={ready ? "check" : m.icon} size={14} /> {t(`module.${m.id}` as TranslationKey)} <Icon name="chevronRight" size={12} className="chev" />
+                        </Link>
+                      );
+                    })}
                   </div>
                 )}
                 {NEEDS[s] && status !== "done" && (

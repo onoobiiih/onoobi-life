@@ -413,3 +413,16 @@ table.table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .roadmap-item.next .roadmap-marker { border-color: var(--warning); color: var(--warning); }
 .roadmap-item.focused .card { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .link-badge { cursor: pointer; text-decoration: none !important; }
+
+/* Itens clicáveis das etapas: verde = pronto, cinza = em breve */
+a.chip { display: inline-flex; gap: 6px; align-items: center; color: var(--text); text-decoration: none !important; }
+a.chip:hover { border-color: var(--accent); }
+.chip.ready { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+:root[data-theme="dark"] .chip.ready { color: #6ee7b7; }
+.chip.pending { color: var(--muted); }
+.chip .chev { opacity: 0.5; }
+.module-card.ready { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-soft), transparent 70%), var(--surface); }
+.module-hero { border-radius: 24px; padding: 24px; border: 1px solid var(--border); background: var(--surface); display: flex; gap: 16px; align-items: flex-start; }
+.module-hero.ready { border-color: var(--accent); background: radial-gradient(500px 200px at 100% 0%, var(--accent-soft), transparent 70%), var(--surface); }
+.module-hero .big-icon { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: var(--surface-3); color: var(--muted); flex-shrink: 0; }
+.module-hero.ready .big-icon { background: var(--accent); color: #02140d; }

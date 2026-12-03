@@ -45,6 +45,7 @@ test("i18n: every language has exactly the same keys, none empty, same placehold
 test("i18n: every catalog id used by the UI has a translation", () => {
   const required: string[] = [
     ...MODULES.map((m) => `module.${m.id}`),
+    ...MODULES.map((m) => `moduleInfo.${m.id}`),
     ...WIDGETS.map((w) => `widget.${w.id}`),
     ...QUICK_ACTIONS.map((q) => `quick.${q.id}`),
     ...RESIDENCE_TYPES.map((r) => `residence.${r}`),
