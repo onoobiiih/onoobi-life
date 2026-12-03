@@ -183,40 +183,38 @@ function confirmDelete(t: (k: TranslationKey) => string) {
   return window.confirm(t("common.confirmDelete"));
 }
 
-function SubNav() {
+/** Os cinco módulos prontos, na ordem em que fazem sentido para quem está começando. */
+const FIN_TILES = [
+  { id: "accounts", to: "/finance/accounts", icon: "wallet" },
+  { id: "transactions", to: "/finance/transactions", icon: "list" },
+  { id: "budgets", to: "/finance/budgets", icon: "pie" },
+  { id: "bills", to: "/finance/bills", icon: "calendarCheck" },
+  { id: "goals", to: "/finance/goals", icon: "star" },
+] as const;
+
+/** Cabeçalho simples: voltar para Finanças, título, uma frase curta e o botão principal. */
+function PageHead({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   const { t } = useApp();
-  const { path } = useLocation();
-  const items = [
-    { to: "/finance", label: t("finance.title"), icon: "chart" },
-    { to: "/finance/accounts", label: t("module.accounts"), icon: "wallet" },
-    { to: "/finance/transactions", label: t("module.transactions"), icon: "list" },
-    { to: "/finance/budgets", label: t("module.budgets"), icon: "pie" },
-    { to: "/finance/bills", label: t("module.bills"), icon: "calendarCheck" },
-    { to: "/finance/goals", label: t("module.goals"), icon: "star" },
-  ];
   return (
-    <div className="tabs" role="tablist">
-      {items.map((i) => (
-        <Link key={i.to} to={i.to} className={`tab-link ${path === i.to ? "active" : ""}`} title={i.label}>
-          <Icon name={i.icon} size={16} /> {i.label}
-        </Link>
-      ))}
+    <div className="simple-head">
+      <Link to="/finance" className="back-link" title={t("finance.title")}>
+        <Icon name="chevronLeft" size={18} /> {t("finance.title")}
+      </Link>
+      <h1>{title}</h1>
+      {hint && <p className="muted">{hint}</p>}
+      {action && <div className="simple-actions">{action}</div>}
     </div>
   );
 }
 
-function PageHead({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+/** Campos pouco usados ficam escondidos até a pessoa pedir. */
+function MoreOptions({ children }: { children: ReactNode }) {
+  const { t } = useApp();
   return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>{title}</h1>
-          {subtitle && <p>{subtitle}</p>}
-        </div>
-        {action}
-      </div>
-      <SubNav />
-    </>
+    <details className="more-options">
+      <summary>{t("simple.more")}</summary>
+      <div className="stack">{children}</div>
+    </details>
   );
 }
 
@@ -347,11 +345,13 @@ export function TransactionSheet({ open, onClose, onSaved, initial, kindDefault 
           )}
           <TextField label={t("tx.date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           <TextField label={t("tx.description")} value={description} maxLength={140} onChange={(e) => setDescription(e.target.value)} />
+          <MoreOptions>
           {kind !== "transfer" && (
             <SelectField label={t("tx.paymentMethod")} value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} options={PAYMENT_METHODS.map((p) => ({ value: p, label: t(`payment.${p}` as TranslationKey) }))} placeholder={t("common.optional")} />
           )}
           <TextField label={t("tx.notes")} value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} />
           {kind === "expense" && <Toggle label={t("tx.business")} checked={business} onChange={setBusiness} />}
+          </MoreOptions>
           <div className="row between">
             {initial ? (
               <button type="button" className="btn ghost" style={{ color: "var(--danger)" }} onClick={() => confirmDelete(t) && remove.submit()}>
@@ -404,96 +404,121 @@ export function FinanceOverviewPage() {
   const money = useMoney();
   const cats = useCategories();
   const [s, setS] = useState<Summary | null>(null);
-  const [txOpen, setTxOpen] = useState(false);
+  const [txKind, setTxKind] = useState<"income" | "expense" | null>(null);
   const load = useCallback(() => get<Summary>("/api/finance/summary").then(setS), []);
   useEffect(() => {
     load().catch(() => undefined);
   }, [load]);
 
+  const steps = s
+    ? [
+        { done: s.accounts.length > 0, label: t("simple.step1"), to: "/finance/accounts?new=1" },
+        { done: s.recent.some((x) => x.kind === "expense"), label: t("simple.step2"), to: "/finance/transactions?new=expense" },
+        { done: s.budgets.length > 0, label: t("simple.step3"), to: "/finance/budgets" },
+      ]
+    : [];
+  const soon = MODULES.filter((m) => m.area === "finance" && !isModuleReady(m));
+
   return (
     <div className="rise">
-      <PageHead
-        title={t("finance.title")}
-        subtitle={t("finance.subtitle")}
-        action={
-          <button className="btn primary" onClick={() => setTxOpen(true)}>
-            <Icon name="plus" size={16} /> {t("tx.new")}
-          </button>
-        }
-      />
+      <div className="simple-head">
+        <h1>{t("finance.title")}</h1>
+      </div>
       {!s ? (
         <Spinner />
       ) : (
         <div className="stack">
-          {s.accounts.length === 0 && (
-            <div className="notice success">
-              <Icon name="wallet" />
-              <div className="stack tight">
-                <span>{t("fin.start")}</span>
-                <Link to="/finance/accounts?new=1" className="btn small primary" title={t("acc.new")}>
-                  <Icon name="plus" size={14} /> {t("acc.new")}
-                </Link>
+          {/* 1. Quanto eu tenho */}
+          <Link to="/finance/accounts" className="fin-hero" title={t("module.accounts")}>
+            {(s.totals.length ? s.totals : [{ currency: s.currency, assetsMinor: 0, debtMinor: 0 }]).map((tot) => (
+              <div key={tot.currency}>
+                <div className="small muted">{t("fin.totalBalance")} · {tot.currency}</div>
+                <div className="fin-hero-value">{money(tot.assetsMinor - tot.debtMinor, tot.currency)}</div>
               </div>
+            ))}
+            {s.availableAfterBillsMinor !== null && s.billsDue30Minor > 0 && (
+              <div className="small muted">{t("simple.free30", { amount: money(s.availableAfterBillsMinor, s.currency) })}</div>
+            )}
+          </Link>
+          <div className="fin-month">
+            <div>
+              <span className="small muted">{t("simple.monthIn")}</span>
+              <strong style={{ color: "var(--accent)" }}>+{money(s.month.incomeMinor, s.currency)}</strong>
+            </div>
+            <div>
+              <span className="small muted">{t("simple.monthOut")}</span>
+              <strong>−{money(s.month.expenseMinor, s.currency)}</strong>
+            </div>
+          </div>
+
+          {/* 2. Primeiros passos, só enquanto faltar algo */}
+          {steps.some((x) => !x.done) && (
+            <section className="card stack tight">
+              <h3>{t("simple.startHere")}</h3>
+              {steps.map((st, i) => (
+                <Link key={i} to={st.to} className={`step-row ${st.done ? "done" : ""}`} title={st.label}>
+                  <span className="step-dot">{st.done ? <Icon name="check" size={14} /> : i + 1}</span>
+                  <span className="grow">{st.label}</span>
+                  {!st.done && <Icon name="chevronRight" size={16} />}
+                </Link>
+              ))}
+            </section>
+          )}
+
+          {/* 3. Ações mais comuns */}
+          <h3 className="section-title">{t("simple.whatToDo")}</h3>
+          <div className="fin-actions">
+            <button className="btn primary big" onClick={() => setTxKind("expense")}>
+              <Icon name="minus" size={18} /> {t("simple.addExpense")}
+            </button>
+            <button className="btn outline big" onClick={() => setTxKind("income")}>
+              <Icon name="plus" size={18} /> {t("simple.addIncome")}
+            </button>
+          </div>
+
+          {/* 4. Cada parte em um bloco grande */}
+          <h3 className="section-title">{t("simple.organize")}</h3>
+          <div className="tile-grid">
+            {FIN_TILES.map((tile) => (
+              <Link key={tile.id} to={tile.to} className="tile" title={t(`module.${tile.id}` as TranslationKey)}>
+                <span className="card-icon"><Icon name={tile.icon} size={20} /></span>
+                <strong>{t(`module.${tile.id}` as TranslationKey)}</strong>
+                <span className="tiny muted">{t(`simple.hint.${tile.id}` as TranslationKey)}</span>
+              </Link>
+            ))}
+          </div>
+
+          {/* 5. Próximas contas e últimos lançamentos */}
+          {s.upcomingBills.length > 0 && (
+            <Card title={t("widget.upcomingBills")} icon="calendarCheck" action={<Link to="/finance/bills" className="small" title={t("fin.seeAll")}>{t("fin.seeAll")} →</Link>}>
+              <BillMiniList bills={s.upcomingBills.slice(0, 3)} />
+            </Card>
+          )}
+          {s.recent.length > 0 && (
+            <Card title={t("fin.recent")} icon="list" action={<Link to="/finance/transactions" className="small" title={t("fin.seeAll")}>{t("fin.seeAll")} →</Link>}>
+              <div className="list">
+                {s.recent.slice(0, 5).map((tx) => (
+                  <TxRowView key={tx.id} tx={tx} label={cats.label} onClick={() => navigate("/finance/transactions")} />
+                ))}
+              </div>
+            </Card>
+          )}
+
+          {/* 6. O que ainda vai chegar */}
+          {soon.length > 0 && (
+            <div className="soon-row">
+              <span className="tiny faint">{t("simple.soon")}:</span>
+              {soon.map((m) => (
+                <button key={m.id} className="chip pending" onClick={() => navigate(moduleHref(m))}>
+                  {t(`module.${m.id}` as TranslationKey)} <StageBadge stage={m.stage} />
+                </button>
+              ))}
             </div>
           )}
-          <div className="kpis">
-            {(s.totals.length ? s.totals : [{ currency: s.currency, assetsMinor: 0, debtMinor: 0 }]).map((tot) => (
-              <div key={tot.currency} className="kpi tone-emerald">
-                <div className="kpi-icon"><Icon name="wallet" size={18} /></div>
-                <div className="tiny muted">{t("fin.totalBalance")} · {tot.currency}</div>
-                <div className="v">{money(tot.assetsMinor - tot.debtMinor, tot.currency)}</div>
-                {tot.debtMinor > 0 && <div className="tiny faint">{t("fin.debt")}: {money(tot.debtMinor, tot.currency)}</div>}
-              </div>
-            ))}
-            <div className="kpi tone-teal">
-              <div className="kpi-icon"><Icon name="arrowDown" size={18} /></div>
-              <div className="tiny muted">{t("fin.monthIncome")}</div>
-              <div className="v">{money(s.month.incomeMinor, s.currency)}</div>
-            </div>
-            <div className="kpi tone-rose">
-              <div className="kpi-icon"><Icon name="arrowUp" size={18} /></div>
-              <div className="tiny muted">{t("fin.monthExpense")}</div>
-              <div className="v">{money(s.month.expenseMinor, s.currency)}</div>
-            </div>
-            <div className="kpi tone-gold">
-              <div className="kpi-icon"><Icon name="calendarCheck" size={18} /></div>
-              <div className="tiny muted">{t("fin.availableAfterBills")}</div>
-              <div className="v">{s.availableAfterBillsMinor === null ? "—" : money(s.availableAfterBillsMinor, s.currency)}</div>
-              <div className="tiny faint">{t("fin.estimate")}</div>
-            </div>
-          </div>
           <p className="tiny faint">{t("fin.manualNote")}</p>
-          <div className="admin-grid-2">
-            <Card title={t("fin.recent")} icon="list" action={<Link to="/finance/transactions" className="small" title={t("fin.seeAll")}>{t("fin.seeAll")} →</Link>}>
-              {s.recent.length === 0 ? (
-                <EmptyState icon="list" title={t("tx.empty")} />
-              ) : (
-                <div className="list">
-                  {s.recent.map((tx) => (
-                    <TxRowView key={tx.id} tx={tx} label={cats.label} onClick={() => navigate("/finance/transactions")} />
-                  ))}
-                </div>
-              )}
-            </Card>
-            <Card title={t("widget.upcomingBills")} icon="calendarCheck" action={<Link to="/finance/bills" className="small" title={t("fin.seeAll")}>{t("fin.seeAll")} →</Link>}>
-              <BillMiniList bills={s.upcomingBills} />
-            </Card>
-          </div>
-          <h3 className="section-title">{t("fin.modules")}</h3>
-          <div className="module-grid">
-            {MODULES.filter((m) => m.area === "finance").map((m) => (
-              <button key={m.id} className={`module-card ${isModuleReady(m) ? "ready" : ""}`} onClick={() => navigate(moduleHref(m))}>
-                <div className="row between">
-                  <span className="card-icon"><Icon name={isModuleReady(m) ? "check" : m.icon} size={18} /></span>
-                  {!isModuleReady(m) && <StageBadge stage={m.stage} />}
-                </div>
-                <span className="name">{t(`module.${m.id}` as TranslationKey)}</span>
-              </button>
-            ))}
-          </div>
         </div>
       )}
-      <TransactionSheet open={txOpen} onClose={() => setTxOpen(false)} onSaved={load} />
+      {txKind && <TransactionSheet open kindDefault={txKind} onClose={() => setTxKind(null)} onSaved={load} />}
     </div>
   );
 }
@@ -570,9 +595,10 @@ function AccountSheet({ initial, onClose, onSaved }: { initial: Account | null; 
         <TextField label={t("acc.name")} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} required placeholder="Chase, Nubank, Carteira…" />
         <SelectField label={t("acc.type")} value={type} onChange={(e) => setType(e.target.value)} options={ACCOUNT_TYPES.map((a) => ({ value: a, label: t(`accountType.${a}` as TranslationKey) }))} />
         <SelectField label={t("field.currency")} value={currency} onChange={(e) => setCurrency(e.target.value)} options={currencyOptions(language)} disabled={Boolean(initial)} hint={initial ? t("acc.currencyLocked") : undefined} />
-        <TextField label={t("acc.institution")} value={institution} maxLength={80} onChange={(e) => setInstitution(e.target.value)} />
         <MoneyField label={t("acc.opening")} value={opening} onChange={setOpening} currency={currency} allowNegative hint={t("acc.openingHint")} required={false} />
         {type === "credit_card" && <MoneyField label={t("acc.limit")} value={limit} onChange={setLimit} currency={currency} required={false} />}
+        <MoreOptions>
+        <TextField label={t("acc.institution")} value={institution} maxLength={80} onChange={(e) => setInstitution(e.target.value)} />
         <div className="field">
           <span className="label">{t("acc.color")}</span>
           <div className="swatches">
@@ -581,6 +607,7 @@ function AccountSheet({ initial, onClose, onSaved }: { initial: Account | null; 
             ))}
           </div>
         </div>
+        </MoreOptions>
         <div className="row between">
           {initial ? (
             initial.archived ? (
@@ -614,7 +641,7 @@ export function AccountsPage() {
     <div className="rise">
       <PageHead
         title={t("module.accounts")}
-        subtitle={t("moduleInfo.accounts")}
+        hint={t("simple.hint.accounts")}
         action={
           <button className="btn primary" onClick={() => setEditing("new")}>
             <Icon name="plus" size={16} /> {t("acc.new")}
@@ -712,32 +739,32 @@ export function TransactionsPage() {
     <div className="rise">
       <PageHead
         title={t("module.transactions")}
+        hint={t("simple.hint.transactions")}
         action={
-          <div className="row">
-            <button className="btn outline" onClick={() => setSheet({ open: true, tx: null, kind: "income" })}>
-              <Icon name="plus" size={16} /> {t("tx.kind.income")}
-            </button>
+          <>
             <button className="btn primary" onClick={() => setSheet({ open: true, tx: null, kind: "expense" })}>
               <Icon name="minus" size={16} /> {t("tx.kind.expense")}
             </button>
-          </div>
+            <button className="btn outline" onClick={() => setSheet({ open: true, tx: null, kind: "income" })}>
+              <Icon name="plus" size={16} /> {t("tx.kind.income")}
+            </button>
+          </>
         }
       />
       <div className="stack">
-        <div className="row wrap" style={{ alignItems: "flex-end" }}>
-          <Segmented<string>
+        <Segmented<string>
             label={t("acc.type")}
             value={kind}
             onChange={(v) => { setKind(v); setPage(1); }}
             options={[{ value: "", label: t("tx.filterAll") }, ...(["expense", "income", "transfer"] as const).map((k) => ({ value: k, label: t(`tx.kind.${k}` as TranslationKey) }))]}
-          />
-          <div className="grow" style={{ minWidth: 160 }}>
+        />
+        <details className="more-options" open={Boolean(accountId) || undefined}>
+          <summary>{t("simple.filters")}</summary>
+          <div className="stack">
             <SelectField label={t("tx.account")} value={accountId} onChange={(e) => { setAccountId(e.target.value); setPage(1); }} options={(accounts ?? []).map((a) => ({ value: a.id, label: a.name }))} placeholder={t("tx.filterAll")} />
-          </div>
-          <div className="grow" style={{ minWidth: 180 }}>
             <TextField label={t("tx.search")} type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
           </div>
-        </div>
+        </details>
         {totalsText && <p className="small muted">{totalsText}</p>}
         <div className="card">
           {!data ? (
@@ -752,11 +779,13 @@ export function TransactionsPage() {
             </div>
           )}
         </div>
-        <div className="row between">
-          <button className="btn small outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("common.previous")}</button>
-          <span className="small muted">{t("common.page", { page })}</span>
-          <button className="btn small outline" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>{t("common.next")}</button>
-        </div>
+        {(page > 1 || data?.hasMore) && (
+          <div className="row between">
+            <button className="btn small outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t("common.previous")}</button>
+            <span className="small muted">{t("common.page", { page })}</span>
+            <button className="btn small outline" disabled={!data?.hasMore} onClick={() => setPage(page + 1)}>{t("common.next")}</button>
+          </div>
+        )}
       </div>
       {sheet.open && (
         <TransactionSheet
@@ -806,7 +835,7 @@ export function BudgetsPage() {
   }
   return (
     <div className="rise">
-      <PageHead title={t("module.budgets")} subtitle={t("moduleInfo.budgets")} action={<button className="btn primary" onClick={() => setOpen(true)}><Icon name="plus" size={16} /> {t("bud.new")}</button>} />
+      <PageHead title={t("module.budgets")} hint={t("simple.hint.budgets")} action={<button className="btn primary" onClick={() => setOpen(true)}><Icon name="plus" size={16} /> {t("bud.new")}</button>} />
       {!budgets ? (
         <Spinner />
       ) : budgets.length === 0 ? (
@@ -825,16 +854,20 @@ export function BudgetsPage() {
                   </h3>
                   <button className="btn icon small ghost" onClick={() => remove(b.id)} aria-label={t("common.delete")}><Icon name="trash" size={16} /></button>
                 </div>
-                <div className="row between small">
-                  <span className="muted">{t(`period.${b.period}` as TranslationKey)}</span>
-                  <strong style={{ color: tone }}>{b.percent}%</strong>
+                <div className="row between" style={{ alignItems: "baseline" }}>
+                  <span>
+                    <strong style={{ fontSize: "1.35rem" }}>{money(b.spentMinor, b.currency)}</strong>{" "}
+                    <span className="small muted">{t("simple.ofLimit", { limit: money(b.limitMinor, b.currency) })}</span>
+                  </span>
+                  <strong className="small" style={{ color: tone }}>{b.percent}%</strong>
                 </div>
                 <div className="progress"><span style={{ width: `${pct}%`, background: tone }} /></div>
-                <div className="small">{t("bud.spent", { spent: money(b.spentMinor, b.currency), limit: money(b.limitMinor, b.currency) })}</div>
-                <div className="small" style={{ color: b.remainingMinor < 0 ? "var(--danger)" : "var(--muted)" }}>
-                  {b.remainingMinor >= 0 ? t("bud.remaining", { amount: money(b.remainingMinor, b.currency) }) : t("bud.over", { amount: money(-b.remainingMinor, b.currency) })}
+                <div className="row between small">
+                  <span style={{ color: b.remainingMinor < 0 ? "var(--danger)" : "var(--accent)", fontWeight: 600 }}>
+                    {b.remainingMinor >= 0 ? t("simple.canSpend", { amount: money(b.remainingMinor, b.currency) }) : t("simple.overBy", { amount: money(-b.remainingMinor, b.currency) })}
+                  </span>
+                  <span className="tiny muted">{t(`period.${b.period}` as TranslationKey)}</span>
                 </div>
-                <div className="tiny faint">{t("bud.projection", { amount: money(b.projectedMinor, b.currency) })}</div>
               </section>
             );
           })}
@@ -903,9 +936,11 @@ function BillSheet({ initial, onClose, onSaved }: { initial: Bill | null; onClos
             <SelectField label={t("bill.frequency")} value={frequency} onChange={(e) => setFrequency(e.target.value)} options={BILL_FREQUENCIES.map((f) => ({ value: f, label: t(`freq.${f}` as TranslationKey) }))} />
           </div>
         </div>
+        <MoreOptions>
         <SelectField label={t("tx.category")} value={category} onChange={(e) => setCategory(e.target.value)} options={cats.options("expense")} />
         <TextField label={t("bill.company")} value={company} maxLength={80} onChange={(e) => setCompany(e.target.value)} />
         <TextField label={t("bill.link")} type="url" value={link} maxLength={500} onChange={(e) => setLink(e.target.value)} placeholder="https://" />
+        </MoreOptions>
         {initial && (
           <SelectField label={t("bill.status")} value={status} onChange={(e) => setStatus(e.target.value)} options={["pending", "scheduled", "disputed", "paid"].map((s) => ({ value: s, label: t(`billStatus.${s}` as TranslationKey) }))} />
         )}
@@ -981,11 +1016,7 @@ export function BillsPage() {
   const paid = (bills ?? []).filter((b) => b.status === "paid");
   return (
     <div className="rise">
-      <PageHead title={t("module.bills")} subtitle={t("moduleInfo.bills")} action={<button className="btn primary" onClick={() => setEditing("new")}><Icon name="plus" size={16} /> {t("bill.new")}</button>} />
-      <div className="notice" style={{ marginBottom: 16 }}>
-        <Icon name="shield" />
-        <span>{t("bill.noAutoPay")}</span>
-      </div>
+      <PageHead title={t("module.bills")} hint={t("simple.hint.bills")} action={<button className="btn primary" onClick={() => setEditing("new")}><Icon name="plus" size={16} /> {t("bill.new")}</button>} />
       {!bills ? (
         <Spinner />
       ) : bills.length === 0 ? (
@@ -1086,8 +1117,7 @@ export function GoalsPage() {
   }
   return (
     <div className="rise">
-      <PageHead title={t("module.goals")} subtitle={t("moduleInfo.goals")} action={<button className="btn primary" onClick={() => setCreating(true)}><Icon name="plus" size={16} /> {t("goal.new")}</button>} />
-      <p className="tiny faint" style={{ marginBottom: 12 }}>{t("goal.virtualNote")}</p>
+      <PageHead title={t("module.goals")} hint={t("simple.hint.goals")} action={<button className="btn primary" onClick={() => setCreating(true)}><Icon name="plus" size={16} /> {t("goal.new")}</button>} />
       {!goals ? (
         <Spinner />
       ) : goals.length === 0 ? (
@@ -1123,10 +1153,14 @@ export function GoalsPage() {
           ))}
         </div>
       )}
+      <p className="tiny faint" style={{ marginTop: 16 }}>{t("goal.virtualNote")}</p>
       {creating && (
         <Sheet open onClose={() => setCreating(false)} title={t("goal.new")}>
           <form className="stack" style={{ marginTop: 12 }} onSubmit={create.submit}>
             <TextField label={t("goal.name")} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} required />
+            <MoneyField label={t("goal.target")} value={target} onChange={setTarget} currency={currency} />
+            <TextField label={t("goal.deadline")} type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} hint={t("common.optional")} />
+            <MoreOptions>
             <div className="field">
               <span className="label">{t("goal.icon")}</span>
               <div className="chips">
@@ -1136,9 +1170,8 @@ export function GoalsPage() {
               </div>
             </div>
             <SelectField label={t("field.currency")} value={currency} onChange={(e) => setCurrency(e.target.value)} options={currencyOptions(language)} />
-            <MoneyField label={t("goal.target")} value={target} onChange={setTarget} currency={currency} />
-            <TextField label={t("goal.deadline")} type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} hint={t("common.optional")} />
             <SelectField label={t("goal.priority")} value={priority} onChange={(e) => setPriority(e.target.value)} options={GOAL_PRIORITIES.map((p) => ({ value: p, label: t(`priority.${p}` as TranslationKey) }))} />
+            </MoreOptions>
             <button className="btn primary" disabled={create.busy || !name.trim() || targetMinor === null || targetMinor <= 0}>{t("common.save")}</button>
           </form>
         </Sheet>
