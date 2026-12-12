@@ -8,6 +8,7 @@ import { Card, TextField, PasswordField, SelectField, Toggle, Segmented, Avatar,
 import { countryOptions, currencyOptions, timezoneOptions, languageOptions, resizeImage, relativeTime } from "../options.ts";
 import {
   ACCENT_COLORS,
+  PALETTES,
   TEXT_SCALES,
   THEMES,
   PERSONAL_GOALS,
@@ -19,7 +20,7 @@ import {
   isLanguage,
   passwordIssues,
 } from "@onoobi/shared";
-import type { PersonalGoal, ResidenceType, SessionDto, TranslationKey, NotificationPrefs, Theme } from "@onoobi/shared";
+import type { PersonalGoal, ResidenceType, SessionDto, TranslationKey, NotificationPrefs, Theme, Palette } from "@onoobi/shared";
 
 const SECTIONS = [
   { id: "profile", icon: "user" },
@@ -182,6 +183,17 @@ function PreferencesSection() {
   );
 }
 
+/** Amostras das paletas: fundo + três cores de destaque. */
+const PALETTE_PREVIEW: Record<Palette, string[]> = {
+  auto: ["linear-gradient(90deg, #F4F6F8 50%, #040706 50%)", "#059669", "#10B981", "#64748B"],
+  midnight: ["linear-gradient(135deg, #0c4a3a, #020504)", "#10B981", "#6EE7B7", "#12211C"],
+  emerald: ["linear-gradient(135deg, #059669, #022c1f)", "#34D399", "#A7F3D0", "#0B3326"],
+  clean_white: ["linear-gradient(135deg, #FFFFFF, #EEF2F5)", "#059669", "#101418", "#E3E8EE"],
+  ocean_blue: ["linear-gradient(135deg, #123a7a, #040a17)", "#10B981", "#60A5FA", "#13223D"],
+  black_premium: ["linear-gradient(135deg, #1c1c1c, #000000)", "#10B981", "#F5F5F5", "#222222"],
+  custom: ["linear-gradient(135deg, #64748B, #1E293B)", "#10B981", "#F59E0B", "#EC4899"],
+};
+
 function AppearanceSection() {
   const { me, t, toast, errorText } = useApp();
   const patchMe = useMePatch();
@@ -198,17 +210,38 @@ function AppearanceSection() {
     <Card>
       <div className="stack">
         <div className="field">
-          <span className="label">{t("appearance.theme")}</span>
-          <Segmented<Theme> label={t("appearance.theme")} value={pr.theme} onChange={(v) => update({ theme: v })} options={THEMES.map((th) => ({ value: th, label: t(`appearance.theme.${th}` as TranslationKey) }))} />
-        </div>
-        <div className="field">
-          <span className="label">{t("appearance.accent")}</span>
-          <div className="swatches">
-            {ACCENT_COLORS.map((c) => (
-              <button key={c} type="button" className="swatch" style={{ background: c }} aria-pressed={pr.accentColor.toUpperCase() === c} aria-label={c} onClick={() => update({ accentColor: c })} />
+          <span className="label">{t("appearance.palette")}</span>
+          <div className="palettes" role="group" aria-label={t("appearance.palette")}>
+            {PALETTES.map((p) => (
+              <button key={p} type="button" className="palette-opt" aria-pressed={pr.palette === p} onClick={() => update({ palette: p })}>
+                <span className="sw" style={{ background: PALETTE_PREVIEW[p][0] }}>
+                  {PALETTE_PREVIEW[p].slice(1).map((c, i) => (
+                    <i key={i} style={{ background: p === "custom" && i === 0 ? pr.accentColor : c }} />
+                  ))}
+                </span>
+                <strong>{t(`palette.${p}` as TranslationKey)}</strong>
+                <span>{t(`palette.${p}.desc` as TranslationKey)}</span>
+              </button>
             ))}
           </div>
         </div>
+        {pr.palette === "custom" && (
+          <>
+            <div className="field">
+              <span className="label">{t("appearance.customMode")}</span>
+              <Segmented<Theme> label={t("appearance.customMode")} value={pr.theme} onChange={(v) => update({ theme: v })} options={THEMES.map((th) => ({ value: th, label: t(`appearance.theme.${th}` as TranslationKey) }))} />
+            </div>
+            <div className="field">
+              <span className="label">{t("appearance.accent")}</span>
+              <div className="swatches">
+                {ACCENT_COLORS.map((c) => (
+                  <button key={c} type="button" className="swatch" style={{ background: c }} aria-pressed={pr.accentColor.toUpperCase() === c} aria-label={c} onClick={() => update({ accentColor: c })} />
+                ))}
+                <input type="color" className="swatch" aria-label={t("appearance.accent")} value={pr.accentColor} onChange={(e) => update({ accentColor: e.target.value })} />
+              </div>
+            </div>
+          </>
+        )}
         <div className="field">
           <span className="label">{t("appearance.textSize")}</span>
           <Segmented<number>

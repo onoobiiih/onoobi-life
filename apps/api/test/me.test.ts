@@ -187,4 +187,25 @@ describe("profile, preferences, dashboard, sessions, privacy", () => {
     assert.ok(!auditRow!.metadata.includes("delete@example.com"));
     assert.equal((await new Client(env.base).post("/api/auth/login", { email: "delete@example.com", password: PASSWORD })).status, 401);
   });
+
+  test("palettes and hidden amounts (0.4.0)", async () => {
+    const { client } = await register(env, "palette@example.com");
+    const me = await client.get("/api/me");
+    assert.equal(me.body.preferences.hideAmounts, false);
+    assert.ok(["auto", "midnight", "clean_white"].includes(me.body.preferences.palette), "default derived from theme");
+    const r = await client.patch("/api/me/preferences", { palette: "clean_white" });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.preferences.palette, "clean_white");
+    assert.equal(r.body.preferences.theme, "light", "Clean White is a light palette");
+    const o = await client.patch("/api/me/preferences", { palette: "ocean_blue", hideAmounts: true });
+    assert.equal(o.body.preferences.theme, "dark");
+    assert.equal(o.body.preferences.hideAmounts, true);
+    const c = await client.patch("/api/me/preferences", { palette: "custom", theme: "light", accentColor: "#6366f1" });
+    assert.equal(c.body.preferences.palette, "custom");
+    assert.equal(c.body.preferences.theme, "light", "custom keeps the chosen mode");
+    assert.equal(c.body.preferences.accentColor, "#6366F1");
+    assert.equal((await client.patch("/api/me/preferences", { palette: "neon" })).status, 400);
+    assert.equal((await client.patch("/api/me/preferences", { hideAmounts: "yes" })).status, 400);
+    assert.equal((await client.get("/api/me")).body.preferences.palette, "custom", "persisted");
+  });
 });

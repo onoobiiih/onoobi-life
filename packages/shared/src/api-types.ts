@@ -1,6 +1,6 @@
 /** Contratos da API compartilhados entre backend e frontend. */
 import type { Language } from "./locale.ts";
-import type { NotificationPrefs, PlanCode, Theme, WidgetLayoutItem, ResidenceType, PersonalGoal, NotificationCategory } from "./catalog.ts";
+import type { NotificationPrefs, PlanCode, Theme, Palette, WidgetLayoutItem, ResidenceType, PersonalGoal, NotificationCategory } from "./catalog.ts";
 
 export type Role = "user" | "admin";
 export type AccountStatus = "active" | "suspended" | "blocked";
@@ -43,6 +43,9 @@ export interface PreferencesDto {
   currency: string;
   timezone: string;
   theme: Theme;
+  palette: Palette;
+  /** Oculta os valores monetários na tela (um toque no ícone de olho). */
+  hideAmounts: boolean;
   accentColor: string;
   textScale: number;
   highContrast: boolean;

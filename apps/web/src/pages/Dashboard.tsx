@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Icon } from "../icons.tsx";
 import { Link } from "../router.tsx";
 import { useApp, useMePatch } from "../store.tsx";
-import { get, put } from "../api.ts";
+import { get, put, patch } from "../api.ts";
 import { Card, Toggle } from "../components/ui.tsx";
 import { relativeTime } from "../options.ts";
 import { WIDGETS, MODULES, greetingPeriod, CURRENT_STAGE, isModuleReady } from "@onoobi/shared";
-import { FinanceWidget, useFinanceSummary } from "./Finance.tsx";
+import { FinanceWidget, useFinanceSummary, useMoney } from "./Finance.tsx";
+import type { Summary } from "./Finance.tsx";
 import type { NotificationDto, TranslationKey, WidgetLayoutItem } from "@onoobi/shared";
 
 const WIDGET_ICONS: Record<string, string> = {
@@ -117,6 +118,143 @@ function PendingWidget({ stage, moduleId }: { stage: number; moduleId?: string }
   );
 }
 
+/** Topo do painel (referência visual ONUBI Life): patrimônio, entradas/saídas do mês, ações rápidas, metas e pagamentos. */
+function Overview({ s }: { s: Summary | null }) {
+  const { me, t, toast, errorText, language } = useApp();
+  const patchMe = useMePatch();
+  const money = useMoney();
+  const hidden = me!.preferences.hideAmounts;
+
+  async function toggleHidden() {
+    const next = !hidden;
+    patchMe((x) => ({ ...x, preferences: { ...x.preferences, hideAmounts: next } })); // resposta imediata
+    try {
+      await patch("/api/me/preferences", { hideAmounts: next });
+    } catch (e) {
+      patchMe((x) => ({ ...x, preferences: { ...x.preferences, hideAmounts: !next } }));
+      toast(errorText(e), "error");
+    }
+  }
+
+  const noAccounts = s !== null && s.accounts.length === 0;
+  // Patrimônio por moeda: moedas diferentes nunca são somadas sem conversão.
+  const totals = s?.totals ?? [];
+  const main = totals.find((x) => x.currency === s?.currency) ?? totals[0];
+  const others = totals.filter((x) => x !== main);
+  const monthNet = s?.month.netMinor ?? 0;
+  const topGoal = s?.goals.find((g) => !g.completedAt) ?? s?.goals[0];
+  const bills = s?.upcomingBills.slice(0, 3) ?? [];
+  const day = (iso: string) => new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+
+  return (
+    <>
+      <div className="dash-top">
+        <section className="wealth" aria-live="polite">
+          <button className="eye" onClick={toggleHidden} aria-label={hidden ? t("dash.show") : t("dash.hide")} title={hidden ? t("dash.show") : t("dash.hide")} aria-pressed={hidden}>
+            <Icon name={hidden ? "eyeOff" : "eye"} size={20} />
+          </button>
+          <div className="label">{t("dash.netWorth")}</div>
+          {s === null ? (
+            <div className="amount" aria-busy="true">…</div>
+          ) : noAccounts ? (
+            <div className="stack tight" style={{ marginTop: 8 }}>
+              <p style={{ margin: 0 }}>{t("dash.start")}</p>
+              <Link to="/finance/accounts?new=1" className="btn small start" title={t("acc.new")}>
+                <Icon name="plus" size={14} /> {t("acc.new")}
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="amount">{main ? money(main.assetsMinor - main.debtMinor, main.currency) : "—"}</div>
+              {others.map((o) => (
+                <div key={o.currency} className="amount secondary">{money(o.assetsMinor - o.debtMinor, o.currency)}</div>
+              ))}
+              <div className={`delta ${monthNet < 0 ? "neg" : ""}`}>
+                <Icon name={monthNet < 0 ? "arrowDown" : "arrowUp"} size={14} />
+                {t("dash.monthNet", { amount: (monthNet > 0 && !hidden ? "+" : "") + money(monthNet, s.currency) })}
+              </div>
+              <div className="note">{others.length ? t("dash.multiCurrency") : t("dash.netWorthHint")}</div>
+            </>
+          )}
+        </section>
+        <div className="dash-side">
+          <div className="flow">
+            <Link to="/finance/transactions?kind=income" className="card" title={t("dash.income")}>
+              <div className="k"><Icon name="arrowUp" size={16} /> {t("dash.income")}</div>
+              <div className="v in">{s ? money(s.month.incomeMinor, s.currency) : "…"}</div>
+              <div className="tiny faint">{t("dash.thisMonth")}</div>
+            </Link>
+            <Link to="/finance/transactions?kind=expense" className="card" title={t("dash.expenses")}>
+              <div className="k"><Icon name="arrowDown" size={16} /> {t("dash.expenses")}</div>
+              <div className="v out">{s ? money(s.month.expenseMinor, s.currency) : "…"}</div>
+              <div className="tiny faint">{t("dash.thisMonth")}</div>
+            </Link>
+          </div>
+          <nav className="quick" aria-label={t("quick.title")}>
+            <Link to={noAccounts ? "/finance/accounts?new=1" : "/finance/transactions?new=income"} title={t("quick.addIncome")}>
+              <span className="qi"><Icon name="plus" size={20} /></span>
+              {t("dash.quick.income")}
+            </Link>
+            <Link to={noAccounts ? "/finance/accounts?new=1" : "/finance/transactions?new=expense"} title={t("quick.addExpense")}>
+              <span className="qi out"><Icon name="minus" size={20} /></span>
+              {t("dash.quick.expense")}
+            </Link>
+            <Link to={noAccounts ? "/finance/accounts?new=1" : "/finance/transactions?new=transfer"} title={t("dash.quick.transfer")}>
+              <span className="qi"><Icon name="repeat" size={20} /></span>
+              {t("dash.quick.transfer")}
+            </Link>
+            <Link to="/finance/receipts" title={t("quick.scanReceipt")}>
+              <span className="qi"><Icon name="scan" size={20} /></span>
+              {t("dash.quick.receipt")}
+            </Link>
+          </nav>
+        </div>
+      </div>
+
+      <div className="dash-grid">
+        <Card title={t("dash.myGoals")} icon="star" action={<Link to="/finance/goals" className="small" title={t("module.goals")}>{t("fin.seeAll")} →</Link>}>
+          {!s ? (
+            <div className="small muted">{t("common.loading")}</div>
+          ) : !topGoal ? (
+            <div className="stack tight">
+              <p className="small muted" style={{ margin: 0 }}>{t("dash.noGoals")}</p>
+              <Link to="/finance/goals" className="small" title={t("goal.new")}>{t("goal.new")} →</Link>
+            </div>
+          ) : (
+            <Link to="/finance/goals" className="stack tight widget-link" title={topGoal.name}>
+              <div className="row between"><strong>{topGoal.name}</strong><span style={{ fontWeight: 800 }}>{topGoal.percent}%</span></div>
+              <div className="progress"><span style={{ width: `${Math.min(100, topGoal.percent)}%` }} /></div>
+              <span className="small muted">{t("dash.goalOf", { saved: money(topGoal.savedMinor, topGoal.currency), target: money(topGoal.targetMinor, topGoal.currency) })}</span>
+            </Link>
+          )}
+        </Card>
+        <Card title={t("dash.upcoming")} icon="calendarCheck" action={<Link to="/finance/bills" className="small" title={t("module.bills")}>{t("fin.seeAll")} →</Link>}>
+          {!s ? (
+            <div className="small muted">{t("common.loading")}</div>
+          ) : bills.length === 0 ? (
+            <div className="stack tight">
+              <p className="small muted" style={{ margin: 0 }}>{t("dash.noBills")}</p>
+              <Link to="/finance/bills" className="small" title={t("bill.new")}>{t("bill.new")} →</Link>
+            </div>
+          ) : (
+            <div>
+              {bills.map((b) => (
+                <Link key={b.id} to="/finance/bills" className={`pay-row ${b.overdue ? "overdue" : ""}`} title={b.name}>
+                  <div>
+                    <div style={{ fontWeight: 650 }}>{b.name}</div>
+                    <div className="when">{day(b.dueDate)}</div>
+                  </div>
+                  <div className="amt">{money(b.amountMinor, b.currency)}</div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}
+
 export function DashboardPage() {
   const { me, t, toast, errorText, language } = useApp();
   const patchMe = useMePatch();
@@ -166,21 +304,19 @@ export function DashboardPage() {
 
   return (
     <div className="rise">
-      <section className="hero">
-        <p className="small" style={{ position: "relative", zIndex: 1 }}>{today}</p>
-        <h1 style={{ position: "relative", zIndex: 1, marginTop: 6 }}>{greeting}</h1>
-        <p style={{ position: "relative", zIndex: 1, marginTop: 4 }}>{t("greeting.subtitle")}</p>
-        <div className="hero-meta">
-          <span className="pill">{t("plan.current")}: {m.plan.effectiveCode}</span>
-          <span className="pill">{t("notifications.unread", { count: m.unreadNotifications })}</span>
-          <Link to="/roadmap" className="pill link-badge" title={t("roadmap.view")}>
-            {t("common.stage", { stage: CURRENT_STAGE })} · {t(`stage.${CURRENT_STAGE}` as TranslationKey)} →
-          </Link>
+      <header className="row between" style={{ alignItems: "flex-end", marginBottom: 14 }}>
+        <div>
+          <p className="small muted" style={{ margin: 0 }}>{today}</p>
+          <h1 style={{ marginTop: 4 }}>{greeting}</h1>
         </div>
-      </section>
+        <Link to="/roadmap" className="badge link-badge" title={t("roadmap.view")}>
+          {t("plan.current")}: {m.plan.effectiveCode}
+        </Link>
+      </header>
+      <Overview s={finance} />
 
       <div className="row between" style={{ marginTop: 24 }}>
-        <h2>{t("nav.home")}</h2>
+        <h2>{t("dash.more")}</h2>
         {editing ? (
           <div className="row">
             <button className="btn ghost small" onClick={() => setEditing(false)}>

@@ -135,7 +135,7 @@ export function Shell({ children, title }: { children: ReactNode; title?: string
             <div className="brand">
               <Logo size={30} />
               <span>
-                ONUBI <small>LIFE</small>
+                ONUBI <small>Life</small>
               </span>
             </div>
             <div className="grow">{title && <span className="sr-only">{title}</span>}</div>
