@@ -23,12 +23,14 @@ import {
   RESIDENCE_TYPES,
   PERSONAL_GOALS,
   THEMES,
+  PALETTES,
+  PALETTE_MODE,
   TEXT_SCALES,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CHANNELS,
   normalizeDashboardLayout,
 } from "@onoobi/shared";
-import type { NotificationPrefs, SessionDto } from "@onoobi/shared";
+import type { NotificationPrefs, SessionDto, Palette } from "@onoobi/shared";
 
 const ONBOARDING_STEPS = 4;
 const RECOVERY_CODES = 10;
@@ -148,6 +150,18 @@ export const meRoutes: Route[] = [
       if ("theme" in b) {
         if (!(THEMES as readonly unknown[]).includes(b.theme)) throw badRequest({ theme: "invalid" });
         set.theme = b.theme as string;
+      }
+      if ("palette" in b) {
+        if (!(PALETTES as readonly unknown[]).includes(b.palette)) throw badRequest({ palette: "invalid" });
+        const palette = b.palette as Palette;
+        set.palette = palette;
+        // O modo claro/escuro acompanha a paleta (exceto "custom", que usa o theme informado).
+        const mode = PALETTE_MODE[palette];
+        if (mode) set.theme = mode;
+      }
+      if ("hideAmounts" in b) {
+        if (typeof b.hideAmounts !== "boolean") throw badRequest({ hideAmounts: "invalid" });
+        set.hide_amounts = b.hideAmounts;
       }
       if ("accentColor" in b) {
         if (!isHexColor(b.accentColor)) throw badRequest({ accentColor: "invalid" });
@@ -389,7 +403,7 @@ export const meRoutes: Route[] = [
         ),
       };
       await audit(db, { actorUserId: uid, actorRole: ctx.auth!.role, action: "privacy.data_exported", targetType: "user", targetId: uid, ip: ctx.ip }, now());
-      return new FileResponse(`onoobi-life-export-${now().toISOString().slice(0, 10)}.json`, "application/json", JSON.stringify(data, null, 2));
+      return new FileResponse(`onubi-life-export-${now().toISOString().slice(0, 10)}.json`, "application/json", JSON.stringify(data, null, 2));
     },
   },
   {

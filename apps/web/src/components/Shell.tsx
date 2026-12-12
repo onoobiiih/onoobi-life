@@ -95,7 +95,7 @@ export function Shell({ children, title }: { children: ReactNode; title?: string
         <aside className="sidebar" aria-label="Main">
           <div className="brand">
             <Logo size={34} />
-            <span>ONOOBI LIFE</span>
+            <span>ONUBI Life</span>
           </div>
           {NAV.map((n) => (
             <Link key={n.to} to={n.to} className="side-link" ariaCurrent={isActive(path, n.to)}>
@@ -135,7 +135,7 @@ export function Shell({ children, title }: { children: ReactNode; title?: string
             <div className="brand">
               <Logo size={30} />
               <span>
-                ONOOBI <small>LIFE</small>
+                ONUBI <small>Life</small>
               </span>
             </div>
             <div className="grow">{title && <span className="sr-only">{title}</span>}</div>

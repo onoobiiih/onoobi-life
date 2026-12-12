@@ -1,4 +1,4 @@
-# Administração — ONOOBI LIFE
+# Administração — ONUBI Life
 
 ## Acesso
 1. Conta criada pela interface → `npm run admin:create -- --email voce@empresa.com` no servidor (revogar: `--revoke`).

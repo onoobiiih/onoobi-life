@@ -150,7 +150,7 @@ export const reportRoutes: Route[] = [
         );
       }
       // BOM UTF-8 para o Excel reconhecer acentos.
-      return new FileResponse(`onoobi-${from}-${to}.csv`, "text/csv; charset=utf-8", "﻿" + lines.join("\r\n") + "\r\n");
+      return new FileResponse(`onubi-life-${from}-${to}.csv`, "text/csv; charset=utf-8", "﻿" + lines.join("\r\n") + "\r\n");
     },
   },
 ];

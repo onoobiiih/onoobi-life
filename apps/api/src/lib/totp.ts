@@ -71,7 +71,7 @@ export function verifyTotp(secretB32: string, code: string, nowMs: number, lastU
   return null;
 }
 
-export function otpauthUrl(secretB32: string, accountEmail: string, issuer = "ONOOBI LIFE"): string {
+export function otpauthUrl(secretB32: string, accountEmail: string, issuer = "ONUBI Life"): string {
   const label = encodeURIComponent(`${issuer}:${accountEmail}`);
   return `otpauth://totp/${label}?secret=${secretB32}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }

@@ -1,4 +1,4 @@
-# ONOOBI LIFE — imagem de produção (API + app web estático)
+# ONUBI Life — imagem de produção (API + app web estático)
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./

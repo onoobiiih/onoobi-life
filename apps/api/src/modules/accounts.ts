@@ -3,6 +3,8 @@ import { parseJson, toBool } from "../db/types.ts";
 import type { AuthState, Services } from "../http/core.ts";
 import { newId } from "../lib/crypto.ts";
 import {
+  PALETTES,
+  paletteFromTheme,
   DEFAULT_PLANS,
   defaultDashboardLayout,
   defaultNotificationPrefs,
@@ -10,7 +12,7 @@ import {
   isPlanCode,
   COUNTRY_DEFAULTS,
 } from "@onoobi/shared";
-import type { Language, MeResponse, PlanCode, ProfileDto, PreferencesDto, NotificationPrefs, Theme } from "@onoobi/shared";
+import type { Language, MeResponse, PlanCode, ProfileDto, PreferencesDto, NotificationPrefs, Theme, Palette } from "@onoobi/shared";
 import { unreadCount } from "./notifications.ts";
 
 export const TERMS_VERSION = "2026-12-draft";
@@ -67,6 +69,8 @@ interface PrefRow {
   currency: string;
   timezone: string;
   theme: Theme;
+  palette: string | null;
+  hide_amounts: unknown;
   accent_color: string;
   text_scale: number;
   high_contrast: unknown;
@@ -102,6 +106,9 @@ export async function getPreferences(db: Db, userId: string): Promise<Preference
     currency: r.currency.trim(),
     timezone: r.timezone,
     theme: r.theme,
+    // Sem paleta salva (contas anteriores à 0.4): quem já tinha escolhido outra cor de destaque fica com "custom" para não perder a cor.
+    palette: (PALETTES as readonly string[]).includes(r.palette ?? "") ? (r.palette as Palette) : r.accent_color.toUpperCase() !== "#10B981" ? "custom" : paletteFromTheme(r.theme),
+    hideAmounts: toBool(r.hide_amounts),
     accentColor: r.accent_color,
     textScale: Number(r.text_scale),
     highContrast: toBool(r.high_contrast),

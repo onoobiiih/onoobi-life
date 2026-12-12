@@ -120,9 +120,13 @@ interface CustomCategory {
 
 /* ================================================================ utilitários */
 
+/** Valores mascarados quando "ocultar valores" está ativo (o mesmo formato em todas as telas). */
+export const HIDDEN_AMOUNT = "•••••";
+
 export function useMoney() {
-  const { language } = useApp();
-  return useCallback((minor: number, currency: string) => formatMoney(minor, currency, language), [language]);
+  const { language, me } = useApp();
+  const hidden = Boolean(me?.preferences.hideAmounts);
+  return useCallback((minor: number, currency: string) => (hidden ? HIDDEN_AMOUNT : formatMoney(minor, currency, language)), [language, hidden]);
 }
 
 export function useCategories() {
@@ -717,9 +721,9 @@ export function TransactionsPage() {
   const [data, setData] = useState<{ transactions: Tx[]; hasMore: boolean; totals: { currency: string; kind: string; totalMinor: number }[] } | null>(null);
   const newKind = query.get("new");
   const [sheet, setSheet] = useState<{ open: boolean; tx: Tx | null; kind: "income" | "expense" | "transfer" }>({
-    open: newKind === "expense" || newKind === "income",
+    open: newKind === "expense" || newKind === "income" || newKind === "transfer",
     tx: null,
-    kind: newKind === "income" ? "income" : "expense",
+    kind: newKind === "income" ? "income" : newKind === "transfer" ? "transfer" : "expense",
   });
   const load = useCallback(() => {
     const qs = new URLSearchParams({ page: String(page) });

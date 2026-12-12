@@ -1,4 +1,4 @@
-/* ONOOBI LIFE — design system
+/* ONUBI Life — design system
    Paleta: esmeralda #10B981 · verde-escuro #064E3B · preto #101418 · branco · cinza-claro #F4F6F8
    Temas: claro, escuro, automático · alto contraste · escala de texto · movimento reduzido */
 
@@ -36,7 +36,7 @@
 }
 
 :root[data-theme="dark"] {
-  /* Verde-escuro + preto (ONOOBI Night) */
+  /* Verde-escuro + preto (Midnight) */
   --bg: #040706;
   --surface: #0a1210;
   --surface-2: #0d1714;
@@ -234,7 +234,7 @@ img { max-width: 100%; display: block; }
 .main { flex: 1; min-width: 0; padding: 0 16px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom)); }
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: calc(12px + env(safe-area-inset-top)) 0 12px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .topbar .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.02em; }
-.topbar .brand small { font-weight: 600; color: var(--muted); letter-spacing: 0.08em; }
+.topbar .brand small { font-weight: 600; color: var(--muted); letter-spacing: 0.01em; font-size: 1em; }
 .content { max-width: 1240px; margin: 0 auto; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 8px 0 20px; flex-wrap: wrap; }
 .page-head p { color: var(--muted); margin-top: 4px; }
@@ -494,3 +494,117 @@ a.chip:hover { border-color: var(--accent); }
 .receipt-card img, .receipt-noimg { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #fff; display: grid; place-items: center; color: var(--muted); }
 .receipt-noimg { background: var(--surface-3); }
 .receipt-meta { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
+
+/* ===================================================================== Paletas 0.4.0
+   data-palette no <html>: midnight · emerald · clean_white · ocean_blue · black_premium · custom (auto resolve para clean_white/midnight).
+   As paletas escuras herdam as regras de [data-theme="dark"] e trocam só os tokens de cor. */
+:root[data-palette="emerald"] {
+  --bg: #02130d;
+  --surface: #062118;
+  --surface-2: #08291e;
+  --surface-3: #0b3326;
+  --text: #e9f8f1;
+  --muted: #9cc7b5;
+  --faint: #5f8c79;
+  --border: #12402f;
+  --accent-ink: #6ee7b7;
+  --hero-1: #059669;
+  --hero-2: #022c1f;
+}
+:root[data-palette="emerald"] body { background: radial-gradient(1200px 640px at 80% -10%, rgb(16 185 129 / 0.22), transparent 60%), var(--bg); background-attachment: fixed; }
+:root[data-palette="emerald"] .sidebar { background: linear-gradient(180deg, #05231a, #02130d); }
+:root[data-palette="emerald"] .bottom-nav { background: rgb(2 19 13 / 0.9); }
+:root[data-palette="emerald"] .topbar { background: rgb(2 19 13 / 0.78); }
+:root[data-palette="emerald"] .input { background: #031a12; }
+
+:root[data-palette="ocean_blue"] {
+  --bg: #050b18;
+  --surface: #0a1426;
+  --surface-2: #0d1a31;
+  --surface-3: #13223d;
+  --text: #e6eef9;
+  --muted: #94a6c4;
+  --faint: #5d6f8e;
+  --border: #1a2a48;
+  --accent-ink: #6ee7b7;
+  --info: #60a5fa;
+  --info-soft: #0f2346;
+  --hero-1: #123a7a;
+  --hero-2: #040a17;
+}
+:root[data-palette="ocean_blue"] body { background: radial-gradient(1200px 640px at 85% -10%, rgb(59 130 246 / 0.16), transparent 60%), radial-gradient(900px 500px at -10% 110%, rgb(16 185 129 / 0.07), transparent 60%), var(--bg); background-attachment: fixed; }
+:root[data-palette="ocean_blue"] .sidebar { background: linear-gradient(180deg, #0a1730, #040914); }
+:root[data-palette="ocean_blue"] .bottom-nav { background: rgb(5 11 24 / 0.9); }
+:root[data-palette="ocean_blue"] .topbar { background: rgb(5 11 24 / 0.78); }
+:root[data-palette="ocean_blue"] .input { background: #071021; }
+
+:root[data-palette="black_premium"] {
+  --bg: #000000;
+  --surface: #0b0b0b;
+  --surface-2: #101010;
+  --surface-3: #171717;
+  --text: #f5f5f5;
+  --muted: #a3a3a3;
+  --faint: #6b6b6b;
+  --border: #222222;
+  --accent-ink: #6ee7b7;
+  --hero-1: #1c1c1c;
+  --hero-2: #000000;
+}
+:root[data-palette="black_premium"] body { background: var(--bg); }
+:root[data-palette="black_premium"] .card, :root[data-palette="black_premium"] .kpi, :root[data-palette="black_premium"] .module-card { background: var(--surface); }
+:root[data-palette="black_premium"] .sidebar { background: #000; }
+:root[data-palette="black_premium"] .bottom-nav { background: rgb(0 0 0 / 0.92); }
+:root[data-palette="black_premium"] .topbar { background: rgb(0 0 0 / 0.8); }
+:root[data-palette="black_premium"] .input { background: #050505; }
+
+/* ===================================================================== Painel inicial ONUBI Life */
+.wealth {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  padding: 22px 22px 20px;
+  color: #ecfdf5;
+  background: radial-gradient(520px 260px at 100% 0%, rgb(110 231 183 / 0.25), transparent 60%), linear-gradient(135deg, var(--hero-1), var(--hero-2));
+  box-shadow: var(--shadow-lg);
+}
+.wealth .label { color: rgb(236 253 245 / 0.78); font-size: 0.9rem; font-weight: 600; }
+.wealth .amount { font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.wealth .amount.secondary { font-size: 1.25rem; opacity: 0.9; }
+.wealth .delta { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: rgb(255 255 255 / 0.12); font-size: 0.85rem; font-weight: 650; }
+.wealth .delta.neg { background: rgb(251 113 133 / 0.18); }
+.wealth .eye { position: absolute; top: 16px; right: 16px; color: inherit; background: rgb(255 255 255 / 0.12); border: 0; border-radius: 999px; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; }
+.wealth .eye:hover { background: rgb(255 255 255 / 0.2); }
+.wealth .note { margin-top: 10px; font-size: 0.78rem; color: rgb(236 253 245 / 0.7); }
+.flow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.flow .card { padding: 16px; }
+.flow .k { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.flow .v { font-size: 1.35rem; font-weight: 800; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.flow .v.in { color: var(--accent); }
+.flow .v.out { color: var(--danger); }
+.quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+.quick a { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--border); color: var(--text); font-size: 0.85rem; font-weight: 650; text-decoration: none; transition: transform 0.15s var(--ease), border-color 0.15s; }
+.quick a:hover { transform: translateY(-2px); border-color: var(--accent); }
+.quick .qi { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.quick .qi.out { background: var(--danger-soft); color: var(--danger); }
+.dash-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+@media (min-width: 900px) {
+  .dash-top { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: start; }
+  .dash-top .flow, .dash-top .quick { margin-top: 0; }
+  .dash-side { display: grid; gap: 14px; }
+  .dash-grid { grid-template-columns: 1fr 1fr; }
+}
+.pay-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); text-decoration: none; color: var(--text); }
+.pay-row:last-child { border-bottom: 0; }
+.pay-row .when { font-size: 0.8rem; color: var(--muted); }
+.pay-row .amt { font-weight: 750; font-variant-numeric: tabular-nums; }
+.pay-row.overdue .when { color: var(--danger); }
+.palettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.palette-opt { text-align: left; border: 2px solid var(--border); border-radius: var(--radius-sm); padding: 10px; background: var(--surface); color: var(--text); cursor: pointer; display: grid; gap: 8px; }
+.palette-opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.palette-opt .sw { height: 46px; border-radius: 10px; display: flex; align-items: flex-end; gap: 4px; padding: 6px; }
+.palette-opt .sw i { width: 14px; height: 14px; border-radius: 4px; display: block; }
+.palette-opt strong { font-size: 0.9rem; }
+.palette-opt span { font-size: 0.75rem; color: var(--muted); line-height: 1.3; }
+.flow a.card { text-decoration: none; color: inherit; }
+.wealth .btn.start { align-self: flex-start; }

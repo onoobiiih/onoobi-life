@@ -48,7 +48,7 @@ describe("reports (stage 2, part 2)", () => {
     const res = await c.get<string>("/api/finance/reports/export?period=month");
     assert.equal(res.status, 200);
     assert.match(res.headers.get("content-type") ?? "", /text\/csv/);
-    assert.match(res.headers.get("content-disposition") ?? "", /attachment; filename="onoobi-/);
+    assert.match(res.headers.get("content-disposition") ?? "", /attachment; filename="onubi-life-/);
     const body = res.body;
     assert.ok(body.includes("\"'=HYPERLINK"), "formula neutralized");
     assert.ok(body.includes("\"-600.00\""), "expense negative");

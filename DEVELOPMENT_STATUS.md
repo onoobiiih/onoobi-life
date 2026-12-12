@@ -1,4 +1,4 @@
-# DEVELOPMENT_STATUS — ONOOBI LIFE
+# DEVELOPMENT_STATUS — ONUBI Life
 
 Última atualização: 2026-12-03 · Versão 0.1.1 · **Etapa atual: 1 (Fundação funcional) — concluída**
 
@@ -29,7 +29,7 @@
 - Primeiro admin sem terminal: variável `ADMIN_BOOTSTRAP_EMAIL`.
 - Testes: shared 12/12, API 56/56, E2E 16/16 (sem erros de console/CSP).
 
-- Página **Etapas do ONOOBI LIFE** (`/roadmap`): explica que as etapas são atualizações publicadas pela equipe (não níveis a desbloquear), mostra status de cada etapa, módulos liberados e requisitos. Acessível pelos cards de módulos, selos de etapa, ação rápida, menu lateral e aba **Etapas** do admin (com o passo a passo para avançar).
+- Página **Etapas do ONUBI Life** (`/roadmap`): explica que as etapas são atualizações publicadas pela equipe (não níveis a desbloquear), mostra status de cada etapa, módulos liberados e requisitos. Acessível pelos cards de módulos, selos de etapa, ação rápida, menu lateral e aba **Etapas** do admin (com o passo a passo para avançar).
 
 - Itens das etapas clicáveis: **verde** = pronto (abre direto a tela certa: painel, perfil, segurança, idioma, temas, notificações, privacidade, admin); **cinza** = módulo futuro, abre a página do módulo (`/m/<id>`) com descrição e etapa. Cards de Finanças/Minha Vida e widgets também levam à página do módulo. Ao concluir um módulo, basta definir `route` no catálogo (`packages/shared/src/catalog.ts`) para ele ficar verde em todo o app.
 
@@ -56,7 +56,7 @@ Pendentes da Etapa 2: Dívidas e crédito (simuladores), Relatórios (PDF/CSV/Ex
 - **Etapa 3:** agenda, tarefas, cofre de documentos (object storage privado + URLs temporárias), casa, veículos, família (grupos e permissões), pets, despensa, viagens, saúde.
 - **Etapa 4:** listas de compras, comparação de preços (somente fontes autorizadas), calculadora de economia real, jornada de trabalho, autônomos, invoices.
 - **Etapa 5:** pagamentos (Stripe + lojas), automações, envio push/e-mail, publicidade, relatórios administrativos de receita.
-- **Etapa 6:** bancos (Plaid sandbox), LIFE ASSISTANT, mapas, calendários externos, ONOOBI ID, Jobs/Services/Protect.
+- **Etapa 6:** bancos (Plaid sandbox), LIFE ASSISTANT, mapas, calendários externos, ONUBI ID, Jobs/Services/Protect.
 - **Etapa 7:** auditoria de segurança externa, otimização, políticas jurídicas, publicação nas lojas.
 - **App nativo (Expo/React Native):** a PWA cobre iPhone, Android, tablets e computadores agora; o app nativo reaproveitará `packages/shared`.
 

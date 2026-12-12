@@ -86,11 +86,11 @@ export interface WidgetDef {
 export const WIDGETS: WidgetDef[] = [
   { id: "setup", stage: 1, defaultVisible: true },
   { id: "alerts", stage: 1, defaultVisible: true },
-  { id: "balance", stage: 2, defaultVisible: true, moduleId: "accounts" },
+  { id: "balance", stage: 2, defaultVisible: false, moduleId: "accounts" }, // já aparece no topo do painel (0.4.0)
   { id: "availableAfterBills", stage: 2, defaultVisible: true, moduleId: "bills" },
-  { id: "upcomingBills", stage: 2, defaultVisible: true, moduleId: "bills" },
+  { id: "upcomingBills", stage: 2, defaultVisible: false, moduleId: "bills" }, // topo: Próximos pagamentos
   { id: "recentExpenses", stage: 2, defaultVisible: true, moduleId: "transactions" },
-  { id: "goals", stage: 2, defaultVisible: true, moduleId: "goals" },
+  { id: "goals", stage: 2, defaultVisible: false, moduleId: "goals" }, // topo: Minhas metas
   { id: "todayEvents", stage: 3, defaultVisible: true, moduleId: "calendar" },
   { id: "tasks", stage: 3, defaultVisible: true, moduleId: "tasks" },
   { id: "maintenance", stage: 3, defaultVisible: false, moduleId: "home" },
@@ -223,4 +223,24 @@ export const DEFAULT_PLANS: Array<{
 export const ACCENT_COLORS = ["#10B981", "#0EA5E9", "#6366F1", "#F59E0B", "#EF4444", "#EC4899", "#14B8A6", "#64748B"] as const;
 export const THEMES = ["light", "dark", "auto"] as const;
 export type Theme = (typeof THEMES)[number];
+/**
+ * Paletas visuais do ONUBI Life. "auto" alterna Clean White / Midnight conforme o aparelho;
+ * "custom" usa a cor de destaque escolhida e o modo claro/escuro do campo theme.
+ */
+export const PALETTES = ["auto", "midnight", "emerald", "clean_white", "ocean_blue", "black_premium", "custom"] as const;
+export type Palette = (typeof PALETTES)[number];
+/** Modo claro/escuro implícito de cada paleta (custom e auto mantêm o campo theme). */
+export const PALETTE_MODE: Record<Palette, Theme | null> = {
+  auto: "auto",
+  midnight: "dark",
+  emerald: "dark",
+  clean_white: "light",
+  ocean_blue: "dark",
+  black_premium: "dark",
+  custom: null,
+};
+/** Paleta de quem ainda não escolheu nenhuma (dados anteriores à versão 0.4). */
+export function paletteFromTheme(theme: Theme): Palette {
+  return theme === "light" ? "clean_white" : theme === "dark" ? "midnight" : "auto";
+}
 export const TEXT_SCALES = [0.9, 1, 1.15, 1.3] as const;

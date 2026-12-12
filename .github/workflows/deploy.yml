@@ -1,0 +1,64 @@
+# Publica o ONUBI Life no Cloudflare Workers (plano gratuito) a cada atualização da branch main.
+#
+# Configuração (uma vez), em Settings › Secrets and variables › Actions › New repository secret:
+#   CLOUDFLARE_API_TOKEN   token do Cloudflare com o modelo "Edit Cloudflare Workers" (pode ser o mesmo do ONUBI Dash)
+#   CLOUDFLARE_ACCOUNT_ID  ID da conta do Cloudflare (o mesmo do ONUBI Dash)
+#   APP_ENCRYPTION_KEY     a MESMA chave usada hoje no Render (Render › onoobi-life › Environment);
+#                          com outra chave, o 2FA já ativado das contas existentes deixa de funcionar.
+# Opcional, só durante a migração dos dados: IMPORT_TOKEN (32+ caracteres aleatórios). Remova depois.
+name: Deploy
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  cloudflare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Verifica a configuração do Cloudflare
+        id: cfg
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Publicação pulada: faltam CLOUDFLARE_API_TOKEN e/ou CLOUDFLARE_ACCOUNT_ID (veja docs/DEPLOY.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.ready == 'true'
+        with: { node-version: 22.23.5, cache: npm }
+      - if: steps.cfg.outputs.ready == 'true'
+        run: npm ci
+      - name: Testes
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          npm run typecheck
+          npm test
+      - name: Publica no Cloudflare
+        if: steps.cfg.outputs.ready == 'true'
+        run: npx wrangler deploy
+      - name: Segredos do app
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          APP_ENCRYPTION_KEY: ${{ secrets.APP_ENCRYPTION_KEY }}
+          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
+        run: |
+          [ -n "$APP_ENCRYPTION_KEY" ] && echo "$APP_ENCRYPTION_KEY" | npx wrangler secret put APP_ENCRYPTION_KEY || echo "::warning::APP_ENCRYPTION_KEY não definido"
+          [ -n "$IMPORT_TOKEN" ] && echo "$IMPORT_TOKEN" | npx wrangler secret put IMPORT_TOKEN || npx wrangler secret delete IMPORT_TOKEN --force 2>/dev/null || true
+      - name: Verificação no ar
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          sleep 10
+          node e2e/worker-smoke.mjs https://onubi-life.onoobiiih.workers.dev

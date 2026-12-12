@@ -11,3 +11,6 @@ data/
 e2e/screenshots/
 coverage/
 .DS_Store
+apps/api/src/generated/
+.wrangler/
+.dev.vars

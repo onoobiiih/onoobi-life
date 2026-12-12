@@ -72,7 +72,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     sessionIdleDays: int(env.SESSION_IDLE_DAYS, 14, 1, 365),
     adminRequireMfa: bool(env.ADMIN_REQUIRE_MFA, true),
     mailProvider,
-    mailFrom: env.MAIL_FROM ?? "ONOOBI LIFE <no-reply@example.com>",
+    mailFrom: env.MAIL_FROM ?? "ONUBI Life <no-reply@example.com>",
     passwordHashCost: int(env.PASSWORD_HASH_COST, 32768, 1024, 1 << 20),
     webDistDir: env.WEB_DIST_DIR ?? null,
     // Os fluxos OAuth (Google/Apple) e SMS ainda não estão implementados (Etapa 6).

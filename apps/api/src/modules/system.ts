@@ -166,7 +166,7 @@ export const systemRoutes: Route[] = [
         await audit(tx, { actorUserId: ctx.auth!.userId, actorRole: "admin", action: "admin.announcement_sent", targetType: "announcement", targetId: id, metadata: { recipients: users.length, language, country }, ip: ctx.ip }, now());
         return users.length;
       });
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { id, recipients };
     },
   },

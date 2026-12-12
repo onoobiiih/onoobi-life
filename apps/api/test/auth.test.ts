@@ -110,7 +110,7 @@ describe("authentication", () => {
     await c.post("/api/auth/register", { email: "pt@example.com", password: PASSWORD, acceptTerms: true, language: "pt-BR" });
     await new Client(env.base).post("/api/auth/password/forgot", { email: "pt@example.com" });
     const mail = await env.db.get<{ subject: string }>("SELECT subject FROM email_outbox WHERE to_email = 'pt@example.com'");
-    assert.equal(mail!.subject, "Redefina sua senha do ONOOBI LIFE");
+    assert.equal(mail!.subject, "Redefina sua senha do ONUBI Life");
   });
 
   test("2FA: setup, enable, login challenge, replay protection, recovery codes", async () => {

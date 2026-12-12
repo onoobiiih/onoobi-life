@@ -394,7 +394,7 @@ export const financeRoutes: Route[] = [
         [id, uid, name, type, b.currency as string, txt(b, "institution", 80), color, opening, limit, iso, iso],
       );
       const a = await ownAccount(db, uid, id);
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { account: accountDto(a, opening) };
     },
   },
@@ -489,7 +489,7 @@ export const financeRoutes: Route[] = [
       } catch {
         throw new HttpError(409, "VALIDATION", "Category exists", { name: "taken" });
       }
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { category: { id: `custom:${id}`, kind, name } };
     },
   },
@@ -585,7 +585,7 @@ export const financeRoutes: Route[] = [
         [id, uid, tx.accountId, tx.kind, tx.amount, tx.currency, tx.date, tx.description, tx.category, tx.transferAccountId, tx.paymentMethod, tx.notes, tx.isBusiness, sourceRef, iso, iso],
       );
       if (tx.kind === "expense" && tx.category) await checkBudgets(ctx, db, tx.category, tx.currency);
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { transaction: txDto((await db.get<TxRow>(`${TX_SELECT} WHERE t.id = ?`, [id]))!) };
     },
   },
@@ -663,7 +663,7 @@ export const financeRoutes: Route[] = [
       );
       await checkBudgets(ctx, db, category, b.currency as string);
       const p = await prefs(ctx);
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { budgets: await budgetList(db, uid, p.today) };
     },
   },
@@ -725,7 +725,7 @@ export const financeRoutes: Route[] = [
         ],
       );
       const p = await prefs(ctx);
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { bill: billDto((await db.get<Record<string, unknown>>("SELECT * FROM bills WHERE id = ?", [id]))!, p.today) };
     },
   },
@@ -848,7 +848,7 @@ export const financeRoutes: Route[] = [
         [id, ctx.auth!.userId, txt(b, "name", 80, true), oneOf(b, "icon", ["star", "home", "car", "plane", "briefcase", "heart", "shield", "piggy", "monitor", "users"] as const, "star"), money(b, "targetMinor"), b.currency as string, deadline, oneOf(b, "priority", GOAL_PRIORITIES, "medium"), iso, iso],
       );
       const p = await prefs(ctx);
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { goal: (await goalList(db, ctx.auth!.userId, p.today)).find((g) => g.id === id) };
     },
   },
@@ -924,7 +924,7 @@ export const financeRoutes: Route[] = [
       } else if (newSaved < Number(goal.target_minor) && goal.completed_at) {
         await db.run("UPDATE goals SET completed_at = NULL WHERE id = ?", [goal.id]);
       }
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { goal: (await goalList(db, uid, p.today)).find((g) => g.id === goal.id) };
     },
   },

@@ -98,9 +98,19 @@ try {
 
   await step("dashboard greets in Portuguese in the user's time zone", async () => {
     await page.getByRole("heading", { level: 1, name: /(Bom dia|Boa tarde|Boa noite), Mariana!/ }).waitFor();
-    await page.getByText("Esta é a sua vida hoje.").waitFor();
+    await page.getByText("Patrimônio total").waitFor();
+    for (const label of ["Receita", "Despesa", "Transferir", "Recibo"]) await page.getByRole("link", { name: label, exact: true }).waitFor();
     await page.waitForTimeout(700);
     await page.screenshot({ path: join(shots, "04-dashboard-mobile.png"), fullPage: true });
+  });
+
+  await step("hide amounts with one tap (persists after reload)", async () => {
+    await page.getByRole("button", { name: "Ocultar valores" }).click();
+    await page.getByRole("button", { name: "Mostrar valores" }).waitFor();
+    await page.reload();
+    await page.getByRole("button", { name: "Mostrar valores" }).waitFor();
+    await page.getByRole("button", { name: "Mostrar valores" }).click();
+    await page.getByRole("button", { name: "Ocultar valores" }).waitFor();
   });
 
   await step("data persists after reload and onboarding is not repeated", async () => {
@@ -129,7 +139,7 @@ try {
 
   await step("finance hub shows modules with stage badges", async () => {
     await page.getByRole("link", { name: "Finanças" }).click();
-    await page.getByRole("heading", { name: "Finanças", level: 1 }).waitFor();
+    await page.getByRole("heading", { name: "ONUBI Finance", level: 1 }).waitFor();
     await page.waitForTimeout(700);
     await page.screenshot({ path: join(shots, "06-finance-hub-mobile.png"), fullPage: true });
   });
@@ -249,7 +259,7 @@ try {
     await page.getByText("Para onde foi o dinheiro").waitFor();
     await page.getByText("Supermercado").first().waitFor();
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: /Baixar planilha/ }).click()]);
-    assert.match(download.suggestedFilename(), /^onoobi-.*\.csv$/);
+    assert.match(download.suggestedFilename(), /^onubi-life-.*\.csv$/);
     await page.getByRole("button", { name: "12 meses" }).click();
     await page.getByText("Mês a mês").waitFor();
     await page.waitForTimeout(600);
@@ -292,10 +302,19 @@ try {
     await page.screenshot({ path: join(shots, "23-receipts-mobile.png"), fullPage: true });
   });
 
-  await step("appearance: switch to dark theme", async () => {
+  await step("appearance: palettes (Clean White, Ocean Blue, Black Premium, Midnight)", async () => {
     await page.goto(ORIGIN + "/profile/appearance");
-    await page.getByRole("button", { name: "Escuro" }).click();
-    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    for (const [name, palette, theme] of [["Clean White", "clean_white", "light"], ["Ocean Blue", "ocean_blue", "dark"], ["Black Premium", "black_premium", "dark"]]) {
+      await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+      await page.waitForFunction(([p, t]) => document.documentElement.dataset.palette === p && document.documentElement.dataset.theme === t, [palette, theme]);
+      await page.goto(ORIGIN + "/");
+      await page.getByText("Patrimônio total").waitFor();
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: join(shots, `07-dashboard-${palette}-mobile.png`), fullPage: true });
+      await page.goto(ORIGIN + "/profile/appearance");
+    }
+    await page.getByRole("button", { name: /^Midnight/ }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.palette === "midnight" && document.documentElement.dataset.theme === "dark");
     await page.goto(ORIGIN + "/");
     await page.getByRole("heading", { level: 1, name: /Mariana!/ }).waitFor();
     await page.waitForTimeout(700);
@@ -353,7 +372,7 @@ try {
     await dpage.screenshot({ path: join(shots, "12-admin-user-detail.png") });
     await dpage.getByRole("button", { name: "Fechar" }).click();
     await dpage.getByRole("tab", { name: "Comunicados" }).click();
-    await dpage.getByLabel("Título").fill("Bem-vindos ao ONOOBI LIFE");
+    await dpage.getByLabel("Título").fill("Bem-vindos ao ONUBI Life");
     await dpage.getByLabel("Mensagem").fill("A Etapa 2 (vida financeira) está chegando.");
     await dpage.getByRole("button", { name: "Enviar comunicado" }).click();
     await dpage.getByText("Enviado para 1 usuários").waitFor();
@@ -392,7 +411,7 @@ try {
   });
 
   await step("English and Spanish render without missing keys", async () => {
-    for (const [lang, text] of [["es", "Así está tu vida hoy."], ["en-US", "Here's your life today."]]) {
+    for (const [lang, text] of [["es", "Patrimonio total"], ["en-US", "Total net worth"]]) {
       await dpage.evaluate((l) => fetch("/api/me/preferences", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: l }) }), lang);
       await dpage.goto(ORIGIN + "/");
       await dpage.getByText(text).waitFor();

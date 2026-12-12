@@ -39,7 +39,7 @@ function limit(ctx: Ctx, key: string, max: number, windowMs: number) {
 
 function requestLanguage(ctx: Ctx, explicit: unknown): Language {
   if (isLanguage(explicit)) return explicit;
-  const header = String(ctx.req.headers["accept-language"] ?? "");
+  const header = ctx.headers.get("accept-language") ?? "";
   return negotiateLanguage(header.split(",").map((p) => p.split(";")[0]));
 }
 
@@ -156,7 +156,7 @@ export const authRoutes: Route[] = [
       await notify(db, userId, { category: "system", titleKey: "notif.welcome.title", bodyKey: "notif.welcome.body", link: "/profile", dedupeKey: "welcome" }, now());
       const session = await createSession(db, ctx, userId, { mfaVerified: false });
       await db.run("UPDATE users SET last_login_at = ? WHERE id = ?", [now().toISOString(), userId]);
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { me: await buildMe(ctx.services, { userId, sessionId: session.id, role: "user", mfaEnabled: false, mfaVerified: false, previewPlan: null, email: normalized }) };
     },
   },
