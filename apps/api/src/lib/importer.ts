@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import type { Db } from "../db/types.ts";
 import { HttpError } from "../http/core.ts";
 
@@ -33,4 +34,12 @@ export async function importBatch(db: Db, body: unknown): Promise<{ table: strin
     }
   });
   return { table, inserted };
+}
+
+/**
+ * Token da importação derivado da chave do app: quem tem APP_ENCRYPTION_KEY (o Worker e a publicação no GitHub)
+ * calcula o mesmo valor, sem precisar de mais um segredo. Só vale com IMPORT_ENABLED = "1".
+ */
+export function importToken(appEncryptionKeyB64: string): string {
+  return createHmac("sha256", Buffer.from(appEncryptionKeyB64, "base64")).update("onubi-life-import-v1").digest("hex");
 }

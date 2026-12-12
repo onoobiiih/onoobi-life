@@ -12,23 +12,26 @@
 ## Configuração única (GitHub › Settings › Secrets and variables › Actions)
 | Segredo | Valor |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | o mesmo do ONUBI Dash (modelo "Edit Cloudflare Workers") |
-| `CLOUDFLARE_ACCOUNT_ID` | o mesmo do ONUBI Dash |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare › My Profile › API Tokens › Create Token › modelo "Edit Cloudflare Workers" |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare › Workers & Pages (coluna da direita, "Account ID") |
 | `APP_ENCRYPTION_KEY` | **copiar do Render** (onoobi-life › Environment). Outra chave invalida o 2FA já ativado. |
-| `IMPORT_TOKEN` | só durante a migração: 48+ caracteres aleatórios. Apagar depois. |
+| `RENDER_DATABASE_URL` | só na migração: Render › onoobi-life-db › Connect › External Database URL |
 
 Depois disso, cada junção na `main` testa, publica e verifica o site no ar (`.github/workflows/deploy.yml`).
 
-## Migração dos dados do Render (uma vez)
-1. Render › onoobi-life-db › Recovery/Export: baixar o backup.
-2. Restaurar num Postgres local e exportar: `DATABASE_URL=postgres://... node apps/api/src/scripts/export-for-cloudflare.ts dados.json`
-3. Importar: `IMPORT_TOKEN=... node apps/api/scripts/import-to-cloudflare.mjs dados.json https://onubi-life.onoobiiih.workers.dev`
-   (recusado se o destino já tiver usuários).
-4. Conferir login e saldos; remover o segredo `IMPORT_TOKEN` e publicar de novo.
-5. Só então redirecionar `onoobi-life.onrender.com` e suspender o serviço/banco no Render.
+## Migração dos dados do Render (automática, uma vez)
+Na primeira publicação com `RENDER_DATABASE_URL`, o workflow exporta o Postgres do Render e importa no Cloudflare.
+- O banco do Render precisa aceitar conexões externas durante a cópia (Render › onoobi-life-db › Networking › `0.0.0.0/0`).
+- A importação é autorizada por um token derivado de `APP_ENCRYPTION_KEY` e só funciona com `IMPORT_ENABLED = "1"`
+  (wrangler.jsonc) e enquanto o destino não tiver usuários; repetir é seguro (nada é feito).
+- Depois: remover `IMPORT_ENABLED` do wrangler.jsonc, apagar o segredo `RENDER_DATABASE_URL` e voltar o Networking do banco
+  para bloqueado. Só então redirecionar `onoobi-life.onrender.com` e suspender o serviço e o banco no Render.
+- Tudo o que for gravado no Render depois da cópia não é levado: faça a cópia e troque de endereço no mesmo dia.
+
+Manual (alternativa): `export-for-cloudflare.ts` + `import-to-cloudflare.mjs` com `IMPORT_TOKEN` (ver os scripts).
 
 Testado de verdade neste ambiente: Postgres 16 com dados criados pelo app → exportação → importação no Worker local
-(`wrangler dev`) → login e saldo idênticos; segunda importação recusada.
+(`wrangler dev`) → login e saldo idênticos; segunda importação ignorada; token errado recusado (403).
 
 ## Limitações reais
 - Fotos de recibos ficam no SQLite (até 4 MB cada); com muitos recibos, o limite gratuito de armazenamento pesa.

@@ -5,7 +5,8 @@
 #   CLOUDFLARE_ACCOUNT_ID  ID da conta do Cloudflare (o mesmo do ONUBI Dash)
 #   APP_ENCRYPTION_KEY     a MESMA chave usada hoje no Render (Render › onoobi-life › Environment);
 #                          com outra chave, o 2FA já ativado das contas existentes deixa de funcionar.
-# Opcional, só durante a migração dos dados: IMPORT_TOKEN (32+ caracteres aleatórios). Remova depois.
+# Só durante a migração: RENDER_DATABASE_URL (Render › onoobi-life-db › External Database URL; o banco precisa
+#   aceitar conexões externas temporariamente). A cópia é única: recusada se o Cloudflare já tiver usuários.
 name: Deploy
 on:
   push:
@@ -53,12 +54,23 @@ jobs:
         if: steps.cfg.outputs.ready == 'true'
         env:
           APP_ENCRYPTION_KEY: ${{ secrets.APP_ENCRYPTION_KEY }}
-          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
         run: |
           [ -n "$APP_ENCRYPTION_KEY" ] && echo "$APP_ENCRYPTION_KEY" | npx wrangler secret put APP_ENCRYPTION_KEY || echo "::warning::APP_ENCRYPTION_KEY não definido"
-          [ -n "$IMPORT_TOKEN" ] && echo "$IMPORT_TOKEN" | npx wrangler secret put IMPORT_TOKEN || npx wrangler secret delete IMPORT_TOKEN --force 2>/dev/null || true
+      - name: Copia os dados do Render (uma vez)
+        if: steps.cfg.outputs.ready == 'true'
+        env:
+          RENDER_DATABASE_URL: ${{ secrets.RENDER_DATABASE_URL }}
+          APP_ENCRYPTION_KEY: ${{ secrets.APP_ENCRYPTION_KEY }}
+        run: |
+          if [ -z "$RENDER_DATABASE_URL" ] || [ -z "$APP_ENCRYPTION_KEY" ]; then echo "Sem RENDER_DATABASE_URL: cópia pulada."; exit 0; fi
+          sleep 10
+          umask 077
+          DATABASE_URL="$RENDER_DATABASE_URL" node --disable-warning=ExperimentalWarning apps/api/src/scripts/export-for-cloudflare.ts "$RUNNER_TEMP/dados.json"
+          export IMPORT_TOKEN=$(node -e 'const c=require("node:crypto");process.stdout.write(c.createHmac("sha256",Buffer.from(process.env.APP_ENCRYPTION_KEY,"base64")).update("onubi-life-import-v1").digest("hex"))')
+          node apps/api/scripts/import-to-cloudflare.mjs "$RUNNER_TEMP/dados.json" https://onubi-life.onoobiiih.workers.dev
+          rm -f "$RUNNER_TEMP/dados.json"
       - name: Verificação no ar
         if: steps.cfg.outputs.ready == 'true'
         run: |
           sleep 10
-          node e2e/worker-smoke.mjs https://onubi-life.onoobiiih.workers.dev
+          node e2e/worker-smoke.mjs https://onubi-life.onoobiiih.workers.dev --readonly

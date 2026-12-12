@@ -20,7 +20,9 @@
   },
   "vars": {
     "NODE_ENV": "staging",
-    "APP_ORIGIN": "https://onubi-life.onoobiiih.workers.dev"
+    "APP_ORIGIN": "https://onubi-life.onoobiiih.workers.dev",
+    // Temporário: libera a cópia única dos dados do Render (recusada se já houver usuários). Remover depois.
+    "IMPORT_ENABLED": "1"
   },
   "durable_objects": {
     "bindings": [{ "name": "LIFE", "class_name": "LifeApi" }]

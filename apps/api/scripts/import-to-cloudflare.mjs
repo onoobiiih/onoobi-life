@@ -21,6 +21,10 @@ for (const { table, rows } of dump.tables) {
       body: JSON.stringify({ table, rows: batch, first }),
     });
     const body = await res.json();
+    if (first && res.status === 409 && body?.error?.code === "NOT_EMPTY") {
+      console.log("Destino já tem usuários: dados já importados antes. Nada a fazer.");
+      process.exit(0);
+    }
     if (!res.ok) throw new Error(`${table}: ${res.status} ${JSON.stringify(body)}`);
     first = false;
     if (batch.length) console.log(`${table}: +${body.inserted}`);

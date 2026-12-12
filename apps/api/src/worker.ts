@@ -17,6 +17,7 @@ import { MIGRATIONS } from "./generated/migrations.ts";
 import { importBatch } from "./lib/importer.ts";
 import { HttpError } from "./http/core.ts";
 import { safeEqual } from "./lib/crypto.ts";
+import { importToken } from "./lib/importer.ts";
 
 export interface Env {
   LIFE: DurableObjectNamespace<LifeApi>;
@@ -27,6 +28,8 @@ export interface Env {
   ADMIN_BOOTSTRAP_EMAIL?: string;
   /** Segredo temporário para a importação única do Render; remova depois de importar. */
   IMPORT_TOKEN?: string;
+  /** "1" libera a importação autorizada por HMAC(APP_ENCRYPTION_KEY) — usada pela publicação no GitHub. Remover depois. */
+  IMPORT_ENABLED?: string;
   [key: string]: unknown;
 }
 
@@ -56,10 +59,14 @@ export class LifeApi extends DurableObject<Env> {
 
   private async importRoute(request: Request): Promise<Response> {
     const token = this.env.IMPORT_TOKEN;
+    const key = this.env.APP_ENCRYPTION_KEY;
     const given = (request.headers.get("authorization") ?? "").replace(/^Bearer /, "");
-    // Sem o segredo configurado, a rota simplesmente não existe.
-    if (!token || token.length < 32) return Response.json({ error: { code: "NOT_FOUND" } }, { status: 404 });
-    if (request.method !== "POST" || !safeEqual(given, token)) return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
+    const viaSecret = Boolean(token && token.length >= 32);
+    const viaKey = this.env.IMPORT_ENABLED === "1" && Boolean(key);
+    // Sem nenhuma das duas formas configurada, a rota simplesmente não existe.
+    if (!viaSecret && !viaKey) return Response.json({ error: { code: "NOT_FOUND" } }, { status: 404 });
+    const ok = given.length >= 32 && ((viaSecret && safeEqual(given, token!)) || (viaKey && safeEqual(given, importToken(key!))));
+    if (request.method !== "POST" || !ok) return Response.json({ error: { code: "FORBIDDEN" } }, { status: 403 });
     try {
       const result = await importBatch(this.db!, await request.json());
       return Response.json(result);

@@ -4,6 +4,8 @@
 import assert from "node:assert/strict";
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? "http://localhost:8787").replace(/\/$/, "");
+// --readonly: só verificações que não criam nada (usado contra a produção a cada publicação).
+const READONLY = process.argv.includes("--readonly");
 const results = [];
 
 class Client {
@@ -70,6 +72,19 @@ await step("SPA: rota interna devolve o app (não 404)", async () => {
   const res = await fetch(BASE + "/finance");
   assert.equal(res.status, 200);
 });
+
+if (READONLY) {
+  await step("sem sessão, dados privados exigem login", async () => {
+    assert.equal((await a.get("/api/finance/summary")).status, 401);
+  });
+  await step("CSRF: mutação de outra origem é recusada", async () => {
+    const res = await fetch(BASE + "/api/auth/logout", { method: "POST", headers: { Origin: "https://evil.example", "Content-Type": "application/json" }, body: "{}" });
+    assert.equal(res.status, 403);
+  });
+  const failedRo = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failedRo.length}/${results.length} aprovados em ${BASE} (somente leitura)`);
+  process.exit(failedRo.length ? 1 : 0);
+}
 
 await step("cadastro cria sessão (cookie HttpOnly)", async () => {
   const r = await a.post("/api/auth/register", { email: `smoke-${rnd}@example.com`, password: pw, acceptTerms: true, language: "pt-BR" });

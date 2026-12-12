@@ -30,7 +30,10 @@ function convert(v: unknown): unknown {
 }
 
 const out = process.argv[2] ?? "onubi-life-export.json";
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+const url = process.env.DATABASE_URL ?? "";
+const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+// O endereço externo do Render exige TLS. A conexão é cifrada; o certificado não é conferido (migração única).
+const client = new pg.Client({ connectionString: url, ssl: local ? undefined : { rejectUnauthorized: false } });
 await client.connect();
 const dump: { table: string; rows: Record<string, unknown>[] }[] = [];
 for (const table of TABLES) {
