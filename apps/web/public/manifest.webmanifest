@@ -1,13 +1,13 @@
 {
-  "name": "ONOOBI LIFE",
-  "short_name": "ONOOBI LIFE",
-  "description": "Your money. Your home. Your family. Your life. Less stress. More life.",
+  "name": "ONUBI Life",
+  "short_name": "ONUBI Life",
+  "description": "ONUBI Life — Your money. Your life. Your control. By ONUBI Solutions.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#101418",
+  "background_color": "#07110D",
   "theme_color": "#064E3B",
   "categories": ["finance", "productivity", "lifestyle"],
   "icons": [

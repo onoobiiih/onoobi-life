@@ -389,7 +389,7 @@ export const meRoutes: Route[] = [
         ),
       };
       await audit(db, { actorUserId: uid, actorRole: ctx.auth!.role, action: "privacy.data_exported", targetType: "user", targetId: uid, ip: ctx.ip }, now());
-      return new FileResponse(`onoobi-life-export-${now().toISOString().slice(0, 10)}.json`, "application/json", JSON.stringify(data, null, 2));
+      return new FileResponse(`onubi-life-export-${now().toISOString().slice(0, 10)}.json`, "application/json", JSON.stringify(data, null, 2));
     },
   },
   {

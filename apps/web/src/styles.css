@@ -1,4 +1,4 @@
-/* ONOOBI LIFE — design system
+/* ONUBI Life — design system
    Paleta: esmeralda #10B981 · verde-escuro #064E3B · preto #101418 · branco · cinza-claro #F4F6F8
    Temas: claro, escuro, automático · alto contraste · escala de texto · movimento reduzido */
 
@@ -36,7 +36,7 @@
 }
 
 :root[data-theme="dark"] {
-  /* Verde-escuro + preto (ONOOBI Night) */
+  /* Verde-escuro + preto (Midnight) */
   --bg: #040706;
   --surface: #0a1210;
   --surface-2: #0d1714;

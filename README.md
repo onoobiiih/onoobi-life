@@ -1,7 +1,7 @@
-# ONOOBI LIFE
+# ONUBI Life
 
 **Your money. Your home. Your family. Your life.** — *Less stress. More life.*
-Central inteligente de gerenciamento da vida pessoal, financeira e familiar. Desenvolvido por **ONOOBI Technologies**.
+Central inteligente de gerenciamento da vida pessoal, financeira e familiar. Desenvolvido por **ONUBI Solutions**.
 
 > Estado atual: **Etapa 1 — Fundação funcional** concluída e testada. Veja [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md).
 
@@ -77,4 +77,4 @@ Detalhes em [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md). **Nunca envie o `.en
 
 - [Arquitetura](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Administração](docs/ADMIN.md) · [Integrações](docs/INTEGRATIONS.md) · [Segurança](docs/SECURITY.md)
 
-© ONOOBI Technologies. Todos os direitos reservados.
+© ONUBI Solutions. Todos os direitos reservados.

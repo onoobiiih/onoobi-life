@@ -1,4 +1,4 @@
-# API — ONOOBI LIFE (v0.1, Etapa 1)
+# API — ONUBI Life (v0.1, Etapa 1)
 
 Base: mesma origem do app. JSON em todas as requisições/respostas. Mutações exigem `Content-Type: application/json` e origem igual a `APP_ORIGIN` (proteção CSRF). Autenticação por cookie `onoobi_session` (HttpOnly).
 

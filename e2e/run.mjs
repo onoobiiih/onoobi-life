@@ -249,7 +249,7 @@ try {
     await page.getByText("Para onde foi o dinheiro").waitFor();
     await page.getByText("Supermercado").first().waitFor();
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: /Baixar planilha/ }).click()]);
-    assert.match(download.suggestedFilename(), /^onoobi-.*\.csv$/);
+    assert.match(download.suggestedFilename(), /^onubi-life-.*\.csv$/);
     await page.getByRole("button", { name: "12 meses" }).click();
     await page.getByText("Mês a mês").waitFor();
     await page.waitForTimeout(600);
@@ -353,7 +353,7 @@ try {
     await dpage.screenshot({ path: join(shots, "12-admin-user-detail.png") });
     await dpage.getByRole("button", { name: "Fechar" }).click();
     await dpage.getByRole("tab", { name: "Comunicados" }).click();
-    await dpage.getByLabel("Título").fill("Bem-vindos ao ONOOBI LIFE");
+    await dpage.getByLabel("Título").fill("Bem-vindos ao ONUBI Life");
     await dpage.getByLabel("Mensagem").fill("A Etapa 2 (vida financeira) está chegando.");
     await dpage.getByRole("button", { name: "Enviar comunicado" }).click();
     await dpage.getByText("Enviado para 1 usuários").waitFor();

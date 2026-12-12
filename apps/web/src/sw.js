@@ -1,4 +1,4 @@
-/* Service worker do ONOOBI LIFE.
+/* Service worker do ONUBI Life.
  * - Faz cache somente do "app shell" (HTML/JS/CSS/ícones) para abrir rápido e instalar como PWA.
  * - NUNCA armazena respostas da API (/api/*): dados pessoais e financeiros não ficam no cache do navegador.
  * - Sincronização offline de lançamentos é implementada a partir da Etapa 2 (fila local com idempotência).

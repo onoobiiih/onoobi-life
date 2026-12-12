@@ -1,4 +1,4 @@
-# Arquitetura — ONOOBI LIFE
+# Arquitetura — ONUBI Life
 
 ## Visão geral
 
@@ -32,4 +32,4 @@ Cada novo domínio (finanças, compras, documentos, família, casa, veículos, t
 ## Escalabilidade
 
 - API sem estado (exceto o limitador em memória → trocar por Redis antes de rodar mais de uma instância).
-- Sem microsserviços na primeira versão, como pedido; módulos isolados por domínio para extração futura (ONOOBI JOBS, SERVICES, DOCS...).
+- Sem microsserviços na primeira versão, como pedido; módulos isolados por domínio para extração futura (ONUBI Jobs, SERVICES, DOCS...).

@@ -164,7 +164,7 @@ describe("profile, preferences, dashboard, sessions, privacy", () => {
     await enableMfa(env, client);
     const r = await client.get("/api/me/export");
     assert.equal(r.status, 200);
-    assert.match(r.headers.get("content-disposition")!, /attachment; filename="onoobi-life-export-/);
+    assert.match(r.headers.get("content-disposition")!, /attachment; filename="onubi-life-export-/);
     const text = JSON.stringify(r.body);
     assert.equal(r.body.profile.displayName, "Exportadora");
     assert.equal(r.body.account.email, "export@example.com");

@@ -16,7 +16,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
       <div className="auth-art" aria-hidden="true">
         <div className="row">
           <Logo size={44} />
-          <b style={{ letterSpacing: "0.06em" }}>ONOOBI LIFE</b>
+          <b style={{ letterSpacing: "0.06em" }}>ONUBI Life</b>
         </div>
         <div className="stack">
           <h2>{t("app.tagline")}</h2>
@@ -29,7 +29,7 @@ function AuthLayout({ children }: { children: ReactNode }) {
           <div className="auth-brand">
             <Logo size={40} />
             <div>
-              <b>ONOOBI LIFE</b>
+              <b>ONUBI Life</b>
               <div className="tiny muted">{t("app.slogan")}</div>
             </div>
           </div>

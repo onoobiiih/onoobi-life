@@ -96,7 +96,7 @@ export function OnboardingPage() {
       <div className="row between">
         <div className="auth-brand">
           <Logo size={36} />
-          <b>ONOOBI LIFE</b>
+          <b>ONUBI Life</b>
         </div>
         <button className="btn ghost small" onClick={() => run(STEPS.length, false)} disabled={busy}>
           {t("onboarding.skipAll")}

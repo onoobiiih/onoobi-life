@@ -1,4 +1,4 @@
-# Segurança — ONOOBI LIFE (Etapa 1)
+# Segurança — ONUBI Life (Etapa 1)
 
 Implementado e coberto por testes:
 - Senhas com **scrypt** (N=32768, r=8, p=1, sal aleatório), rehash automático se o custo aumentar; política de força.

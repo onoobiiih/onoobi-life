@@ -629,7 +629,7 @@ function AboutSection() {
     <Card>
       <div className="stack">
         <div>
-          <strong>ONOOBI LIFE</strong> <span className="badge">v0.1.0 · {t("common.stage", { stage: 1 })}</span>
+          <strong>ONUBI Life</strong> <span className="badge">v0.1.0 · {t("common.stage", { stage: 1 })}</span>
           <p className="small muted" style={{ marginTop: 6 }}>
             {t("app.tagline")} {t("app.slogan")}
           </p>
