@@ -137,7 +137,7 @@ export const receiptRoutes: Route[] = [
         );
       });
       if (txId) await checkBudgets(ctx, db, category ?? "other", currency);
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { receipt: dto((await db.get<Record<string, unknown>>(`SELECT ${LIST_COLUMNS} FROM receipts WHERE id = ?`, [id]))!) };
     },
   },

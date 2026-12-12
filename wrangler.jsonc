@@ -1,0 +1,30 @@
+// ONUBI Life — ONUBI Solutions (Cloudflare Workers, plano gratuito).
+// - Arquivos estáticos: app web compilado (apps/web/dist), com cabeçalhos de segurança em apps/web/public/_headers
+// - /api/*: Durable Object "LifeApi" com SQLite embutido (dados persistentes, sem custo no plano Free)
+// Segredos (nunca no repositório): APP_ENCRYPTION_KEY — `wrangler secret put APP_ENCRYPTION_KEY` ou GitHub Actions (docs/DEPLOY.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "onubi-life",
+  "main": "apps/api/src/worker.ts",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "build": { "command": "node apps/api/scripts/gen-migrations.mjs && npm run build -w @onoobi/web" },
+  "assets": {
+    "directory": "apps/web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "NODE_ENV": "staging",
+    "APP_ORIGIN": "https://onubi-life.onoobiiih.workers.dev"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LIFE", "class_name": "LifeApi" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LifeApi"] }],
+  "observability": { "enabled": true }
+}

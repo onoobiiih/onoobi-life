@@ -1,4 +1,3 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Config } from "../config.ts";
 import type { Db } from "../db/types.ts";
 import type { Mailer } from "../lib/mailer.ts";
@@ -40,8 +39,10 @@ export interface Services {
 }
 
 export interface Ctx {
-  req: IncomingMessage;
-  res: ServerResponse;
+  /** Cabeçalhos da requisição (API Web padrão: funciona no Node e no Cloudflare Workers). */
+  headers: Headers;
+  /** Status HTTP da resposta de sucesso (padrão 200). */
+  status: number;
   method: string;
   path: string;
   query: URLSearchParams;

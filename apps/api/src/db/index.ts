@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import type { Db } from "./types.ts";
 import { SqliteDb } from "./sqlite.ts";
 import { PostgresDb } from "./postgres.ts";
+import { applyMigrations } from "./migrate.ts";
+import type { Migration } from "./migrate.ts";
 
 export type { Db } from "./types.ts";
 
@@ -15,22 +17,16 @@ export async function openDb(url: string): Promise<Db> {
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations");
 
-/** Aplica, em ordem, as migrations ainda não executadas. Cada migration roda em sua própria transação. */
+/** Lê as migrations do dialeto a partir do disco (Node). */
+export function loadMigrations(dialect: "sqlite" | "postgres"): Migration[] {
+  const dir = join(MIGRATIONS_DIR, dialect);
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((name) => ({ name, sql: readFileSync(join(dir, name), "utf8") }));
+}
+
+/** Aplica, em ordem, as migrations ainda não executadas (Node). */
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<string[]> {
-  await db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)");
-  const dir = join(MIGRATIONS_DIR, db.dialect);
-  const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
-  const done = new Set((await db.all<{ name: string }>("SELECT name FROM schema_migrations")).map((r) => r.name));
-  const applied: string[] = [];
-  for (const file of files) {
-    if (done.has(file)) continue;
-    const sql = readFileSync(join(dir, file), "utf8");
-    await db.transaction(async (tx) => {
-      await tx.exec(sql);
-      await tx.run("INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)", [file, new Date().toISOString()]);
-    });
-    log(`[migrate] applied ${file}`);
-    applied.push(file);
-  }
-  return applied;
+  return applyMigrations(db, loadMigrations(db.dialect), log);
 }

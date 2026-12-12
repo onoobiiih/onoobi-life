@@ -1,40 +1,19 @@
+/**
+ * Servidor Node.js do ONUBI Life (desenvolvimento local e testes automatizados).
+ * Converte http.IncomingMessage ↔ Request/Response e delega a API ao núcleo independente (core-app.ts),
+ * o mesmo usado no Cloudflare Workers. Também serve o app web compilado (no Cloudflare, quem serve são os Static Assets).
+ */
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse, Server } from "node:http";
+import { Readable } from "node:stream";
 import { readFile, stat } from "node:fs/promises";
 import { join, normalize, extname, resolve, sep } from "node:path";
 import type { Config } from "./config.ts";
 import type { Db } from "./db/types.ts";
-import { migrate } from "./db/index.ts";
-import type { Ctx, CompiledRoute, Services, Route } from "./http/core.ts";
-import { compile, HttpError, FileResponse, unauthorized, forbidden } from "./http/core.ts";
-import { MemoryRateLimiter } from "./http/rate-limit.ts";
-import { ConsoleMailer } from "./lib/mailer.ts";
+import { loadMigrations } from "./db/index.ts";
+import type { Services } from "./http/core.ts";
 import type { Mailer } from "./lib/mailer.ts";
-import { parseCookies, resolveSession } from "./modules/sessions.ts";
-import { ensurePlans } from "./modules/accounts.ts";
-import { authRoutes } from "./modules/auth.ts";
-import { meRoutes } from "./modules/me.ts";
-import { notificationRoutes } from "./modules/notifications.ts";
-import { adminRoutes, planRoutes } from "./modules/admin.ts";
-import { systemRoutes } from "./modules/system.ts";
-import { financeRoutes } from "./modules/finance.ts";
-import { debtRoutes } from "./modules/debts.ts";
-import { reportRoutes } from "./modules/reports.ts";
-import { receiptRoutes } from "./modules/receipts.ts";
-
-const MAX_BODY_BYTES = 512 * 1024;
-
-const healthRoute: Route = {
-  method: "GET",
-  path: "/api/health",
-  access: "public",
-  async handler(ctx) {
-    await ctx.services.db.get("SELECT 1 AS ok");
-    return { ok: true, version: "0.3.0", stage: 2, db: ctx.services.db.dialect };
-  },
-};
-
-const ROUTES: CompiledRoute[] = [healthRoute, ...authRoutes, ...meRoutes, ...notificationRoutes, ...planRoutes, ...systemRoutes, ...adminRoutes, ...financeRoutes, ...debtRoutes, ...reportRoutes, ...receiptRoutes].map(compile);
+import { createCore, securityHeaders } from "./core-app.ts";
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -49,19 +28,10 @@ const MIME: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-function securityHeaders(res: ServerResponse, config: Config) {
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "DENY");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
-  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-  res.setHeader("Permissions-Policy", "camera=(self), geolocation=(), microphone=(), payment=()");
-  res.setHeader(
-    "Content-Security-Policy",
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; " +
-      "manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
-  );
-  if (config.appOrigin.startsWith("https://")) res.setHeader("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+function applyHeaders(res: ServerResponse, config: Config) {
+  const h = new Headers();
+  securityHeaders(h, config);
+  h.forEach((v, k) => res.setHeader(k, v));
 }
 
 function clientIp(req: IncomingMessage, trustProxy: boolean): string {
@@ -72,40 +42,9 @@ function clientIp(req: IncomingMessage, trustProxy: boolean): string {
   return (req.socket.remoteAddress ?? "unknown").slice(0, 64);
 }
 
-async function readBody(req: IncomingMessage, limit = MAX_BODY_BYTES): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += (chunk as Buffer).length;
-    if (size > limit) throw new HttpError(413, "PAYLOAD_TOO_LARGE");
-    chunks.push(chunk as Buffer);
-  }
-  if (!size) return undefined;
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  } catch {
-    throw new HttpError(400, "VALIDATION", "Malformed JSON");
-  }
-}
-
-/** Proteção CSRF: mutações exigem JSON e origem igual à da aplicação. */
-function checkMutationOrigin(req: IncomingMessage, config: Config) {
-  const origin = req.headers.origin;
-  const site = req.headers["sec-fetch-site"];
-  if (site === "cross-site") throw new HttpError(403, "BAD_ORIGIN");
-  if (origin && origin !== config.appOrigin) throw new HttpError(403, "BAD_ORIGIN");
-  const len = Number(req.headers["content-length"] ?? 0);
-  const hasBody = len > 0 || req.headers["transfer-encoding"] !== undefined;
-  if (hasBody && !String(req.headers["content-type"] ?? "").toLowerCase().startsWith("application/json")) {
-    throw new HttpError(415, "VALIDATION", "Content-Type must be application/json");
-  }
-}
-
-function sendJson(res: ServerResponse, status: number, payload: unknown, setCookies: string[] = []) {
-  const body = JSON.stringify(payload);
-  if (setCookies.length) res.setHeader("Set-Cookie", setCookies);
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Content-Length": Buffer.byteLength(body) });
-  res.end(body);
+function plain(res: ServerResponse, status: number, text: string) {
+  res.writeHead(status, { "Content-Type": "text/plain; charset=utf-8" });
+  res.end(text);
 }
 
 async function serveStatic(req: IncomingMessage, res: ServerResponse, distDir: string, path: string): Promise<void> {
@@ -118,7 +57,8 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, distDir: s
   }
   let file = normalize(join(root, decoded));
   if (decoded.includes("\0") || (file !== root && !file.startsWith(root + sep))) {
-    sendJson(res, 400, { error: { code: "VALIDATION", message: "Bad path" } });
+    res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: { code: "VALIDATION", message: "Bad path" } }));
     return;
   }
   let isFile = false;
@@ -129,11 +69,7 @@ async function serveStatic(req: IncomingMessage, res: ServerResponse, distDir: s
   }
   // SPA: rotas desconhecidas sem extensão devolvem index.html.
   if (!isFile) {
-    if (extname(decoded)) {
-      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end("Not found");
-      return;
-    }
+    if (extname(decoded)) return plain(res, 404, "Not found");
     file = join(root, "index.html");
   }
   const ext = extname(file);
@@ -164,103 +100,43 @@ export interface App {
 
 export async function createApp(opts: AppOptions): Promise<App> {
   const { config, db } = opts;
-  const now = opts.now ?? (() => new Date());
-  await migrate(db, opts.quiet ? () => {} : console.log);
-  await ensurePlans(db, now());
-  const services: Services = {
-    config,
-    db,
-    mailer: opts.mailer ?? new ConsoleMailer(db, opts.quiet),
-    limiter: new MemoryRateLimiter(config.rateLimitEnabled, () => now().getTime()),
-    now,
-  };
+  const core = await createCore({ config, db, migrations: loadMigrations(db.dialect), mailer: opts.mailer, now: opts.now, quiet: opts.quiet });
   const trustProxy = opts.trustProxy ?? (config.env === "production" || config.env === "staging");
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
-    const started = Date.now();
-    const url = new URL(req.url ?? "/", "http://internal");
     const method = (req.method ?? "GET").toUpperCase();
-    securityHeaders(res, config);
-    const ctx: Ctx = {
-      req,
-      res,
-      method,
-      path: url.pathname,
-      query: url.searchParams,
-      params: {},
-      ip: clientIp(req, trustProxy),
-      userAgent: String(req.headers["user-agent"] ?? "").slice(0, 400),
-      cookies: parseCookies(req.headers.cookie),
-      body: undefined,
-      auth: null,
-      services,
-      setCookies: [],
-    };
-    try {
-      if (!url.pathname.startsWith("/api/")) {
-        if (method !== "GET" && method !== "HEAD") throw new HttpError(405, "VALIDATION", "Method not allowed");
-        if (!config.webDistDir) throw new HttpError(404, "NOT_FOUND");
-        await serveStatic(req, res, config.webDistDir, url.pathname);
-        return;
-      }
-      let matched: CompiledRoute | undefined;
-      let pathMatched = false;
-      for (const r of ROUTES) {
-        const m = r.regex.exec(url.pathname);
-        if (!m) continue;
-        pathMatched = true;
-        if (r.method !== method) continue;
-        matched = r;
-        try {
-          r.keys.forEach((k, i) => (ctx.params[k] = decodeURIComponent(m[i + 1])));
-        } catch {
-          throw new HttpError(400, "VALIDATION", "Malformed path");
-        }
-        break;
-      }
-      if (!matched) throw pathMatched ? new HttpError(405, "VALIDATION", "Method not allowed") : new HttpError(404, "NOT_FOUND");
-      if (method !== "GET") {
-        checkMutationOrigin(req, config);
-        ctx.body = await readBody(req, matched.maxBody);
-      }
-      ctx.auth = await resolveSession(ctx);
-      if (matched.access !== "public" && !ctx.auth) throw unauthorized();
-      if (matched.access === "admin") {
-        // Permissão verificada no servidor; esconder botões no frontend nunca é suficiente.
-        if (ctx.auth!.role !== "admin") throw forbidden();
-        if (config.adminRequireMfa && !(ctx.auth!.mfaEnabled && ctx.auth!.mfaVerified)) throw forbidden("ADMIN_MFA_REQUIRED");
-      }
-      const result = await matched.handler(ctx);
-      if (result instanceof FileResponse) {
-        if (ctx.setCookies.length) res.setHeader("Set-Cookie", ctx.setCookies);
-        res.writeHead(200, {
-          "Content-Type": result.contentType,
-          "Content-Disposition": `attachment; filename="${result.filename}"`,
-          "Cache-Control": "no-store",
-        });
-        res.end(result.body);
-      } else {
-        sendJson(res, res.statusCode && res.statusCode !== 200 ? res.statusCode : 200, result ?? { ok: true }, ctx.setCookies);
-      }
-    } catch (err) {
-      if (err instanceof HttpError) {
-        // Corpo grande demais: responde e encerra a conexão (o resto do envio é descartado).
-        if (err.status === 413) {
-          res.setHeader("Connection", "close");
-          res.once("finish", () => req.destroy());
-        }
-        sendJson(res, err.status, { error: { code: err.code, message: err.message, fields: err.fields } }, ctx.setCookies);
-      } else {
-        // Nunca expor detalhes internos; o log não inclui corpo da requisição.
-        console.error(`[error] ${method} ${url.pathname}:`, (err as Error).stack ?? err);
-        if (!res.headersSent) sendJson(res, 500, { error: { code: "INTERNAL", message: "Internal error" } });
-      }
-    } finally {
-      if (!opts.quiet) {
-        // Log sem query string (pode conter tokens) e sem corpo.
-        console.log(JSON.stringify({ t: new Date().toISOString(), m: method, p: url.pathname, s: res.statusCode, ms: Date.now() - started }));
-      }
+    const url = new URL(req.url ?? "/", config.appOrigin);
+    if (!url.pathname.startsWith("/api/")) {
+      applyHeaders(res, config);
+      if (method !== "GET" && method !== "HEAD") return plain(res, 405, "Method not allowed");
+      if (!config.webDistDir) return plain(res, 404, "Not found");
+      return serveStatic(req, res, config.webDistDir, url.pathname);
     }
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(req.headers)) {
+      if (v === undefined) continue;
+      for (const item of Array.isArray(v) ? v : [v]) headers.append(k, item);
+    }
+    const hasBody = method !== "GET" && method !== "HEAD";
+    const request = new Request(url, {
+      method,
+      headers,
+      body: hasBody ? (Readable.toWeb(req) as ReadableStream<Uint8Array>) : undefined,
+      // exigido pelo Node para corpo em stream
+      duplex: hasBody ? "half" : undefined,
+    });
+    const response = await core.fetch(request, { ip: clientIp(req, trustProxy) });
+    const out: Record<string, string | string[]> = {};
+    response.headers.forEach((v, k) => {
+      if (k !== "set-cookie") out[k] = v;
+    });
+    const cookies = response.headers.getSetCookie();
+    if (cookies.length) out["set-cookie"] = cookies;
+    const body = Buffer.from(await response.arrayBuffer());
+    out["content-length"] = String(body.length);
+    res.writeHead(response.status, out);
+    if (response.status === 413) res.once("finish", () => req.destroy());
+    res.end(body);
   }
 
   const server = createServer((req, res) => {
@@ -272,5 +148,5 @@ export async function createApp(opts: AppOptions): Promise<App> {
   });
   server.headersTimeout = 20_000;
   server.requestTimeout = 30_000;
-  return { server, services, handle };
+  return { server, services: core.services, handle };
 }

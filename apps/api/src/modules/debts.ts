@@ -109,7 +109,7 @@ export const debtRoutes: Route[] = [
           iso,
         ],
       );
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { debt: (await debtList(db, uid)).find((d) => d.id === id) };
     },
   },
@@ -194,7 +194,7 @@ export const debtRoutes: Route[] = [
         ]);
       });
       if (txId) await checkBudgets(ctx, db, "debts", currency);
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { debt: (await debtList(db, uid)).find((x) => x.id === d.id) };
     },
   },
@@ -236,7 +236,7 @@ export const debtRoutes: Route[] = [
         txt(b, "source", 60),
         now().toISOString(),
       ]);
-      ctx.res.statusCode = 201;
+      ctx.status = 201;
       return { scores: await scoreList(db, uid) };
     },
   },
